@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="寶可夢全世代 2D 即時走位大對決：支援全 48 種經典 Mega 進化全螢幕動畫、進階戰術 AI（零 Token）、以及電腦／平板／手機三端自適應操控。" />
+  <meta property="og:title" content="寶可夢全世代 2D 大對決・Mega 進化競技場" />
+  <meta property="og:description" content="自由走位閃避、48 種 Mega 進化全螢幕演出、Gen 1–9 全圖鑑與多難度戰術 AI 對戰！" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>寶可夢 2D 全世代大對決｜Mega 進化競技場</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+</head>
+<body class="select-none">
+
+  <!-- 全域錯誤提示容器 -->
+  <div id="global-err-banner" class="hidden fixed top-2 left-2 right-2 z-[99999] bg-red-700/95 border border-red-300 text-white rounded-xl p-3 text-xs font-mono shadow-2xl"></div>
+
+  <!-- 非阻塞 Toast 訊息盒 -->
+  <div id="toast-box" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[9500] px-4 py-2.5 rounded-full bg-slate-900/95 border border-sky-400/70 text-sky-100 text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md max-w-[92vw] text-center"></div>
+
+  <!-- ===================== 1. 主標題畫面 ===================== -->
+  <section id="title-screen" class="hero-bg relative w-full h-dvh overflow-y-auto overflow-x-hidden nice-scroll">
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="title-beam title-beam-left"></div>
+      <div class="title-beam title-beam-right"></div>
+      <div class="absolute inset-x-0 bottom-0 h-[44vh] title-grid-floor opacity-45"></div>
+      <svg viewBox="0 0 1200 700" class="w-full h-full opacity-20" preserveAspectRatio="xMidYMid slice">
+        <circle cx="600" cy="310" r="245" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="10 14" />
+        <circle cx="600" cy="310" r="355" fill="none" stroke="#facc15" stroke-width="1" stroke-dasharray="5 16" />
+        <line x1="0" y1="310" x2="1200" y2="310" stroke="#94a3b8" stroke-width="0.6" />
+      </svg>
+      <div id="title-particles" class="absolute inset-0"></div>
+
+      <!-- 電腦大螢幕兩側代表寶可夢 -->
+      <div class="hidden xl:flex absolute left-[2%] 2xl:left-[5%] bottom-[10%] w-64 2xl:w-80 h-64 2xl:h-80 items-center justify-center opacity-55">
+        <div class="absolute inset-6 rounded-full bg-emerald-400/20 blur-3xl"></div>
+        <img id="title-hero-left" class="title-hero-float w-56 2xl:w-72 h-56 2xl:h-72 object-contain drop-shadow-[0_18px_36px_rgba(16,185,129,0.45)]" alt="左側代表寶可夢" />
+      </div>
+      <div class="hidden xl:flex absolute right-[2%] 2xl:right-[5%] bottom-[10%] w-64 2xl:w-80 h-64 2xl:h-80 items-center justify-center opacity-55">
+        <div class="absolute inset-6 rounded-full bg-sky-400/20 blur-3xl"></div>
+        <img id="title-hero-right" class="title-hero-float-delay w-56 2xl:w-72 h-56 2xl:h-72 object-contain drop-shadow-[0_18px_36px_rgba(56,189,248,0.45)] -scale-x-100" alt="右側代表寶可夢" />
+      </div>
+    </div>
+
+    <div class="relative z-10 min-h-full w-full flex flex-col items-center justify-center px-3.5 sm:px-6 py-5 sm:py-7 text-center safe-pad">
+      <div class="w-full max-w-3xl flex flex-col items-center">
+        <!-- 頂部狀態標籤 -->
+        <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-wider uppercase bg-sky-500/15 text-sky-200 border border-sky-400/40 backdrop-blur-md shadow">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            GEN 1–9・全 48 種 MEGA 進化
+          </span>
+          <span id="title-roster-status" class="px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 backdrop-blur-md">
+            精選圖鑑就緒・同步中
+          </span>
+          <span id="title-record-badge" class="hidden px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-fuchsia-500/15 text-fuchsia-200 border border-fuchsia-400/35 backdrop-blur-md"></span>
+        </div>
+
+        <!-- 精靈球雙環徽章 -->
+        <div class="relative w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center mb-2">
+          <div class="absolute inset-1 rounded-full bg-sky-400/20 blur-2xl"></div>
+          <div class="title-orbit-cw absolute left-1/2 top-1/2 w-22 h-22 sm:w-28 sm:h-28 rounded-full border border-dashed border-sky-300/60"></div>
+          <div class="title-orbit-ccw absolute left-1/2 top-1/2 w-18 h-18 sm:w-24 sm:h-24 rounded-full border border-amber-300/45 border-t-amber-200 border-b-rose-400/70"></div>
+          <div class="pokeball-float relative z-10">
+            <svg width="86" height="86" viewBox="0 0 100 100" class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-[0_12px_26px_rgba(239,68,68,0.5)]">
+              <circle cx="50" cy="50" r="46" fill="#0f172a" stroke="#f8fafc" stroke-width="4" />
+              <path d="M4,50 A46,46 0 0,1 96,50 Z" fill="url(#pbTopGrad)" />
+              <path d="M4,50 A46,46 0 0,0 96,50 Z" fill="#f8fafc" />
+              <defs>
+                <linearGradient id="pbTopGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fb7185" />
+                  <stop offset="55%" stop-color="#ef4444" />
+                  <stop offset="100%" stop-color="#b91c1c" />
+                </linearGradient>
+              </defs>
+              <rect x="4" y="45" width="92" height="10" fill="#0f172a" />
+              <circle cx="50" cy="50" r="16" fill="#0f172a" />
+              <circle cx="50" cy="50" r="10.5" fill="#f8fafc" />
+              <circle cx="50" cy="50" r="5.5" fill="#38bdf8" />
+              <path d="M20,24 A34,34 0 0,1 48,14" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="4" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight bg-gradient-to-r from-amber-200 via-white to-sky-300 bg-clip-text text-transparent drop-shadow-[0_6px_18px_rgba(15,23,42,0.9)] leading-tight">
+          寶可夢全世代大對決
+        </h1>
+        <p class="mt-2 text-xs sm:text-sm md:text-base text-slate-300 max-w-xl leading-relaxed">
+          電腦／平板／手機三端自適應・全 48 種 <span class="text-fuchsia-300 font-bold">Mega 進化全螢幕動畫</span>・離線高強度戰術 AI
+        </p>
+
+        <!-- 挑戰難度選擇器（100% 本地 AI，零 Token 消耗） -->
+        <div class="mt-4 w-full max-w-2xl rounded-2xl bg-slate-900/75 border border-slate-700/80 backdrop-blur-md p-2.5 sm:p-3">
+          <div class="flex items-center justify-between px-1 mb-2">
+            <span class="text-[11px] sm:text-xs font-black text-sky-300">⚡ AI 挑戰難度（純本地戰術運算・零 Token）</span>
+            <span id="difficulty-desc-pill" class="hidden sm:inline text-[10px] text-slate-300 truncate max-w-[58%]"></span>
+          </div>
+          <div id="difficulty-selector" class="grid grid-cols-3 gap-1.5 sm:gap-2"></div>
+          <p id="difficulty-desc-mobile" class="sm:hidden mt-1.5 text-[10px] text-slate-300 leading-snug"></p>
+        </div>
+
+        <!-- 主行動按鈕列 -->
+        <div class="mt-4 flex flex-col sm:flex-row gap-2.5 justify-center items-stretch sm:items-center w-full max-w-xl">
+          <button id="btn-open-select" type="button" class="title-cta-primary flex-1 px-6 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-red-500 to-amber-500 hover:brightness-110 active:scale-95 transition font-black text-sm sm:text-lg text-white shadow-[0_12px_30px_rgba(239,68,68,0.42)] border border-white/30 cursor-pointer">
+            ⚔️ 挑選隊伍與 Mega 型態
+          </button>
+          <button id="btn-quick-start" type="button" class="flex-1 px-5 py-3 rounded-2xl bg-slate-900/85 hover:bg-slate-800/95 active:scale-95 transition font-bold text-sm sm:text-base text-sky-200 border border-sky-400/50 shadow-lg backdrop-blur-md cursor-pointer">
+            🎲 隨機傳說／Mega 開戰
+          </button>
+        </div>
+
+        <!-- 目前出戰隊伍即時預覽卡片 -->
+        <div id="title-team-card" class="mt-4 w-full max-w-2xl rounded-2xl bg-slate-900/72 border border-slate-600/55 backdrop-blur-md p-2.5 sm:p-3.5 shadow-[0_14px_38px_rgba(0,0,0,0.45)]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm font-black text-amber-300">目前出戰隊伍</span>
+              <span id="title-team-count" class="px-1.5 py-0.5 rounded-md bg-slate-800 text-[10px] font-mono font-bold text-sky-300 border border-slate-600">3/3</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-title-edit-team" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer transition">
+                調整配置
+              </button>
+              <button id="btn-title-fight-now" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[11px] font-black text-slate-950 shadow cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed">
+                直接出擊 →
+              </button>
+            </div>
+          </div>
+          <div id="title-team-preview" class="grid grid-cols-3 gap-1.5 sm:gap-2"></div>
+        </div>
+
+        <!-- 操作指南（桌面顯示鍵帽，行動端顯示觸控搖桿提示） -->
+        <div class="mt-3.5 w-full max-w-2xl grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-slate-200">
+          <div class="rounded-xl bg-white/[0.06] border border-white/10 px-2 py-1.5 sm:py-2 flex flex-col items-center gap-1 backdrop-blur-sm">
+            <div class="flex gap-1"><span class="keycap-mini">W</span><span class="keycap-mini">A</span><span class="keycap-mini">S</span><span class="keycap-mini">D</span></div>
+            <span class="text-slate-300 font-bold">走位／搖桿</span>
+          </div>
+          <div class="rounded-xl bg-white/[0.06] border border-white/10 px-2 py-1.5 sm:py-2 flex flex-col items-center gap-1 backdrop-blur-sm">
+            <div class="flex gap-1"><span class="keycap-mini">I</span><span class="keycap-mini">O</span><span class="keycap-mini">K</span><span class="keycap-mini">L</span></div>
+            <span class="text-slate-300 font-bold">施放招式 1–4</span>
+          </div>
+          <div class="rounded-xl bg-white/[0.06] border border-white/10 px-2 py-1.5 sm:py-2 flex flex-col items-center gap-1 backdrop-blur-sm">
+            <div class="flex gap-1"><span class="keycap-mini text-sky-200 border-sky-400/60">8</span><span class="keycap-mini text-sky-200 border-sky-400/60">9</span><span class="keycap-mini text-sky-200 border-sky-400/60">0</span></div>
+            <span class="text-slate-300 font-bold">快切隊伍 1–3</span>
+          </div>
+          <div class="rounded-xl bg-white/[0.06] border border-white/10 px-2 py-1.5 sm:py-2 flex flex-col items-center gap-1 backdrop-blur-sm">
+            <div class="flex gap-1"><span class="keycap-mini text-fuchsia-200 border-fuchsia-400/60">M</span></div>
+            <span class="text-slate-300 font-bold">Mega 進化</span>
+          </div>
+          <div class="col-span-2 sm:col-span-1 rounded-xl bg-white/[0.06] border border-white/10 px-2 py-1.5 sm:py-2 flex flex-col items-center gap-1 backdrop-blur-sm">
+            <div class="flex gap-1"><span class="keycap-mini text-amber-200 border-amber-400/50">P</span><span class="keycap-mini text-slate-300">Esc</span></div>
+            <span class="text-slate-300 font-bold">暫停調整</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 隊伍選擇畫面 ===================== -->
+  <section id="team-select-screen" class="hidden w-full h-dvh flex flex-col bg-slate-950 overflow-hidden">
+    <header class="shrink-0 bg-slate-900/95 border-b border-slate-700/80 px-3 sm:px-5 py-2 flex flex-col gap-1.5 sm:gap-2 safe-top">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-back-title" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600 cursor-pointer">← 主畫面</button>
+          <h2 class="text-sm sm:text-xl font-black text-amber-300">圖鑑與隊伍配置</h2>
+          <span id="api-status-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">載入全世代中…</span>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-random-team" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-bold text-white shadow cursor-pointer">🎲 隨機</button>
+          <button id="btn-clear-team" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-bold text-slate-200 cursor-pointer">清空</button>
+          <button id="btn-start-battle" type="button" class="px-3 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-xs sm:text-sm font-black text-slate-950 shadow-lg cursor-pointer">⚔️ 開戰 (<span id="selected-count">0</span>/3)</button>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-1.5 sm:gap-2 items-stretch md:items-center">
+        <div class="flex gap-1.5 flex-1 min-w-0">
+          <div class="relative flex-1 min-w-0">
+            <input id="pokedex-search" type="text" placeholder="搜尋名稱或編號（如 大針蜂 / 噴火龍 / 493）" class="w-full pl-3 pr-8 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+            <button id="btn-clear-search" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs hidden cursor-pointer">✕</button>
+          </div>
+          <button id="btn-filter-mega" type="button" class="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border border-fuchsia-400/60 bg-fuchsia-950/60 text-fuchsia-200 hover:bg-fuchsia-800/70 transition cursor-pointer">
+            🧬 只看 Mega (46)
+          </button>
+        </div>
+        <div id="gen-filter-bar" class="flex items-center gap-1 overflow-x-auto nice-scroll pb-0.5"></div>
+      </div>
+      <div id="type-filter-bar" class="flex items-center gap-1 overflow-x-auto nice-scroll pb-0.5"></div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto nice-scroll p-2.5 sm:p-4 bg-gradient-to-b from-slate-950 to-slate-900">
+      <div id="pokedex-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2 sm:gap-2.5"></div>
+      <div id="pokedex-more-wrap" class="mt-4 mb-2 flex justify-center hidden">
+        <button id="btn-load-more" type="button" class="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-bold text-sky-300 cursor-pointer">顯示更多寶可夢</button>
+      </div>
+    </main>
+
+    <footer class="shrink-0 bg-slate-900/98 border-t-2 border-sky-500/40 px-2 sm:px-4 py-2 shadow-[0_-8px_24px_rgba(0,0,0,0.6)] safe-bottom">
+      <div id="selected-preview" class="grid grid-cols-3 gap-1.5 sm:gap-3 max-w-6xl mx-auto"></div>
+    </footer>
+  </section>
+
+  <!-- ===================== 3. 2D 即時戰場畫面 ===================== -->
+  <section id="battle-screen" class="hidden w-full h-dvh flex flex-col bg-slate-950 overflow-hidden">
+    <!-- 頂部戰鬥 HUD -->
+    <header id="battle-hud-header" class="shrink-0 bg-slate-900/95 border-b border-slate-700/80 px-2 sm:px-4 py-1.5 sm:py-2 safe-top">
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2 max-w-7xl mx-auto">
+        <!-- 己方狀態 -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1 text-[11px] sm:text-sm">
+            <div class="flex items-center gap-1 min-w-0">
+              <span id="hud-player-name" class="font-black text-sky-300 truncate">皮卡丘</span>
+              <span id="hud-player-types" class="hidden md:flex gap-1"></span>
+              <span id="hud-player-ability" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-400/30 truncate max-w-[90px]">避雷針</span>
+            </div>
+            <span id="hud-player-hp-text" class="font-mono font-bold text-[10px] sm:text-xs text-slate-200 shrink-0">100/100</span>
+          </div>
+          <div class="mt-0.5 sm:mt-1 h-2 sm:h-3 w-full rounded-full bg-slate-800 border border-slate-600 overflow-hidden">
+            <div id="hud-player-hp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-200" style="width:100%"></div>
+          </div>
+          <div class="mt-0.5 flex items-center justify-between text-[9px] sm:text-[10px] text-slate-400">
+            <div class="flex items-center gap-1 truncate">
+              <span id="hud-player-item" class="text-amber-300 font-bold truncate">無道具</span>
+              <span id="hud-player-stages" class="text-cyan-300 font-bold"></span>
+            </div>
+            <div id="hud-player-party" class="flex gap-1 shrink-0"></div>
+          </div>
+        </div>
+
+        <!-- 中央難度標章與控制鈕 -->
+        <div class="shrink-0 flex flex-col items-center gap-0.5 sm:gap-1 px-0.5 sm:px-1">
+          <div class="flex items-center gap-1">
+            <span class="text-[9px] sm:text-[10px] font-black tracking-widest text-amber-400">VS</span>
+            <span id="hud-diff-badge" class="px-1.5 py-0.2 rounded text-[8px] sm:text-[9px] font-black border bg-amber-500/20 text-amber-200 border-amber-400/50">困難</span>
+          </div>
+          <div class="flex gap-1">
+            <button id="btn-sound-toggle" type="button" class="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] sm:text-xs cursor-pointer" title="音效開關">🔊</button>
+            <button id="btn-pause-toggle" type="button" class="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] sm:text-xs cursor-pointer" title="暫停">⏸️</button>
+          </div>
+        </div>
+
+        <!-- 敵方狀態 -->
+        <div class="flex-1 min-w-0 text-right">
+          <div class="flex items-center justify-between gap-1 text-[11px] sm:text-sm flex-row-reverse">
+            <div class="flex items-center gap-1 min-w-0 flex-row-reverse">
+              <span id="hud-enemy-name" class="font-black text-rose-300 truncate">烈空坐</span>
+              <span id="hud-enemy-types" class="hidden md:flex gap-1"></span>
+              <span id="hud-enemy-ability" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold border border-rose-400/30 truncate max-w-[90px]">壓迫感</span>
+            </div>
+            <span id="hud-enemy-hp-text" class="font-mono font-bold text-[10px] sm:text-xs text-slate-200 shrink-0">100/100</span>
+          </div>
+          <div class="mt-0.5 sm:mt-1 h-2 sm:h-3 w-full rounded-full bg-slate-800 border border-slate-600 overflow-hidden flex justify-end">
+            <div id="hud-enemy-hp-bar" class="h-full bg-gradient-to-l from-rose-500 to-amber-400 transition-all duration-200" style="width:100%"></div>
+          </div>
+          <div class="mt-0.5 flex items-center justify-between flex-row-reverse text-[9px] sm:text-[10px] text-slate-400">
+            <div class="flex items-center gap-1 truncate flex-row-reverse">
+              <span id="hud-enemy-item" class="text-amber-300 font-bold truncate">無道具</span>
+              <span id="hud-enemy-stages" class="text-fuchsia-300 font-bold"></span>
+            </div>
+            <div id="hud-enemy-party" class="flex gap-1 shrink-0"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 中間 2D 等比縮放戰場舞台 -->
+    <div id="arena-wrap" class="relative flex-1 min-h-0 flex items-center justify-center p-1 sm:p-2 bg-slate-950 overflow-hidden">
+      <div id="arena-stage" class="relative rounded-xl sm:rounded-2xl border-2 border-slate-700/90 overflow-hidden shrink-0">
+        <canvas id="battle-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+        <!-- 己方寶可夢 -->
+        <div id="player-entity" class="fighter-entity">
+          <div id="player-mega-ring" class="mega-aura-ring hidden"></div>
+          <img id="player-sprite" class="fighter-sprite" alt="己方寶可夢" />
+          <div id="player-ring-label" class="absolute left-1/2 -translate-x-1/2 -top-12 px-1.5 py-0.5 rounded bg-sky-600/85 text-[9px] sm:text-[10px] font-bold text-white whitespace-nowrap shadow">YOU</div>
+        </div>
+
+        <!-- 敵方寶可夢 -->
+        <div id="enemy-entity" class="fighter-entity">
+          <div id="enemy-mega-ring" class="mega-aura-ring hidden"></div>
+          <img id="enemy-sprite" class="fighter-sprite" alt="敵方寶可夢" />
+          <div id="enemy-ring-label" class="absolute left-1/2 -translate-x-1/2 -top-12 px-1.5 py-0.5 rounded bg-rose-600/85 text-[9px] sm:text-[10px] font-bold text-white whitespace-nowrap shadow">FOE</div>
+        </div>
+
+        <div id="floating-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-40"></div>
+
+        <div id="battle-log-pill" class="pointer-events-none absolute top-1.5 sm:top-2.5 left-1/2 -translate-x-1/2 z-30 px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full bg-slate-950/75 border border-slate-600/70 text-[10px] sm:text-xs font-bold text-slate-100 backdrop-blur-sm max-w-[92%] truncate">
+          走位閃避招式並把握 Mega 進化時機！
+        </div>
+
+        <!-- 暫停浮層 -->
+        <div id="pause-overlay" class="hidden absolute inset-0 z-50 bg-slate-950/78 backdrop-blur-sm flex flex-col items-center justify-center gap-3 sm:gap-4 p-4">
+          <h3 class="text-2xl sm:text-3xl font-black text-amber-300">戰鬥已暫停</h3>
+          <div class="flex flex-wrap justify-center gap-2.5">
+            <button id="btn-resume" type="button" class="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm cursor-pointer">繼續戰鬥</button>
+            <button id="btn-pause-quit" type="button" class="px-5 py-2 rounded-xl bg-slate-700 text-white font-bold text-sm cursor-pointer">返回選角</button>
+          </div>
+        </div>
+
+        <!-- 切換寶可夢浮層 -->
+        <div id="switch-modal" class="hidden absolute inset-0 z-[55] bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-sky-400/50 p-3 sm:p-4 shadow-2xl max-h-full overflow-y-auto nice-scroll">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="font-black text-sm sm:text-lg text-sky-300">選擇要上場的寶可夢</h3>
+              <button id="btn-close-switch" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">關閉</button>
+            </div>
+            <div id="switch-list" class="grid grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部三端自適應操作列（電腦：WASD 鍵帽 + 招式列；平板／手機：左手類比虛擬搖桿 + 右手招式與戰術鍵） -->
+    <footer id="battle-controls-footer" class="shrink-0 bg-slate-900/98 border-t border-slate-700/90 px-2 sm:px-4 py-2 safe-bottom">
+      <div id="battle-controls-inner" class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+        <!-- 左側控制區：電腦顯示鍵盤方向鈕、手機／平板顯示 360° 類比虛擬搖桿 -->
+        <div id="move-control-left" class="shrink-0 flex items-center gap-2">
+          <!-- 觸控類比虛擬搖桿（手機／平板主力操控） -->
+          <div id="joystick-zone" class="joystick-zone touch-none" aria-label="虛擬移動搖桿">
+            <div class="joystick-base">
+              <div class="joystick-ring"></div>
+              <div id="joystick-knob" class="joystick-knob"></div>
+            </div>
+          </div>
+          <!-- 桌面 WASD 視覺指示鍵帽 -->
+          <div id="desktop-dpad" class="items-center gap-2">
+            <div class="grid grid-cols-3 gap-1">
+              <div></div>
+              <button data-dir="w" type="button" class="dpad-btn keycap w-9 h-8 rounded-lg bg-slate-700 border border-slate-500 text-xs font-black text-white flex items-center justify-center cursor-pointer">W</button>
+              <div></div>
+              <button data-dir="a" type="button" class="dpad-btn keycap w-9 h-8 rounded-lg bg-slate-700 border border-slate-500 text-xs font-black text-white flex items-center justify-center cursor-pointer">A</button>
+              <button data-dir="s" type="button" class="dpad-btn keycap w-9 h-8 rounded-lg bg-slate-700 border border-slate-500 text-xs font-black text-white flex items-center justify-center cursor-pointer">S</button>
+              <button data-dir="d" type="button" class="dpad-btn keycap w-9 h-8 rounded-lg bg-slate-700 border border-slate-500 text-xs font-black text-white flex items-center justify-center cursor-pointer">D</button>
+            </div>
+            <span class="hidden xl:inline text-[11px] text-slate-400 leading-tight">WASD 走位<br />閃避前搖</span>
+          </div>
+        </div>
+
+        <!-- 中右操作區：4 招式按鈕 + Mega／換人／退出 -->
+        <div id="action-control-right" class="flex-1 min-w-0 flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5 sm:gap-2">
+          <div id="moves-bar" class="w-full lg:flex-1 grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2"></div>
+          <div id="utility-bar" class="flex items-center gap-1.5 shrink-0 justify-center">
+            <button id="btn-mega" type="button" class="flex-1 lg:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-black text-white border border-white/25 bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+              🧬 MEGA [M]
+            </button>
+            <button id="btn-switch" type="button" class="flex-1 lg:flex-none px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 border border-sky-400/50 text-[11px] sm:text-sm font-bold text-white cursor-pointer">
+              ⚪ 換人 <span class="hidden lg:inline text-[10px] text-sky-200">[8/9/0]</span>
+            </button>
+            <button id="btn-quit" type="button" class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-rose-700 border border-slate-600 text-[11px] sm:text-xs font-bold text-slate-200 cursor-pointer">
+              退出
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ===================== 全螢幕 Mega 進化動畫特效浮層（鎖定所有操作） ===================== -->
+    <div id="mega-cutscene-overlay" class="hidden fixed inset-0 z-[95] overflow-hidden flex flex-col items-center justify-center select-none touch-none">
+      <!-- 60fps 彩虹 DNA 雙螺旋、速度線與粒子 Canvas -->
+      <canvas id="mega-cutscene-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+      <!-- 頂部發動陣營標誌 -->
+      <div class="relative z-20 pt-6 sm:pt-8 px-4 text-center">
+        <span id="mega-cs-side" class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-black tracking-[0.22em] uppercase border">
+          PLAYER MEGA EVOLUTION
+        </span>
+        <p id="mega-cs-subtitle" class="mt-2 text-xs sm:text-sm md:text-base font-bold text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+          超級石與鑰石產生了強烈共鳴！
+        </p>
+      </div>
+
+      <!-- 中央精靈蛻變舞台 -->
+      <div class="relative z-20 flex-1 w-full flex flex-col items-center justify-center">
+        <!-- 鑰石共鳴徽章 -->
+        <div id="mega-cs-keystone" class="mega-keystone-orb absolute top-[6%] sm:top-[8%] w-14 h-14 sm:w-18 sm:h-18 rounded-full flex items-center justify-center transition-opacity duration-300">
+          <svg viewBox="0 0 100 100" class="w-11 h-11 sm:w-14 sm:h-14 drop-shadow-[0_0_18px_rgba(232,121,249,0.95)]">
+            <defs>
+              <linearGradient id="dnaGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f472b6" />
+                <stop offset="33%" stop-color="#facc15" />
+                <stop offset="66%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#4ade80" />
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="44" fill="rgba(15,23,42,0.85)" stroke="url(#dnaGrad)" stroke-width="6" />
+            <path d="M30,22 C58,34 42,66 70,78 M70,22 C42,34 58,66 30,78" fill="none" stroke="url(#dnaGrad)" stroke-width="7" stroke-linecap="round" />
+            <line x1="39" y1="36" x2="61" y2="36" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="36" y1="50" x2="64" y2="50" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="39" y1="64" x2="61" y2="64" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- 原型精靈與 Mega 精靈容器 -->
+        <div class="relative w-48 h-48 sm:w-64 sm:h-64 md:w-76 md:h-76 flex items-center justify-center">
+          <img id="mega-cs-base-sprite" class="absolute inset-0 w-full h-full object-contain pointer-events-none" alt="進化前精靈" />
+          <img id="mega-cs-mega-sprite" class="absolute inset-0 w-full h-full object-contain pointer-events-none" alt="Mega 進化精靈" />
+        </div>
+      </div>
+
+      <!-- 底部 Mega 進化登場橫幅 -->
+      <div id="mega-cs-banner" class="relative z-20 w-full max-w-2xl px-4 pb-7 sm:pb-10 text-center">
+        <div class="mega-banner-box rounded-2xl sm:rounded-3xl px-5 py-3.5 sm:py-4 border border-white/30 backdrop-blur-md shadow-[0_18px_50px_rgba(0,0,0,0.75)]">
+          <div class="text-[10px] sm:text-xs font-black tracking-[0.28em] uppercase bg-gradient-to-r from-fuchsia-300 via-amber-200 to-sky-300 bg-clip-text text-transparent">
+            🧬 BEYOND EVOLUTION・MEGA AWAKENING
+          </div>
+          <h2 id="mega-cs-title" class="mt-0.5 text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]">
+            超級噴火龍X
+          </h2>
+          <div id="mega-cs-types" class="mt-2 flex items-center justify-center gap-1.5"></div>
+          <div id="mega-cs-stats" class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- 爆發白閃層 -->
+      <div id="mega-cs-flash" class="pointer-events-none fixed inset-0 z-30 bg-white opacity-0"></div>
+    </div>
+
+    <!-- 勝負結算全螢幕浮層 -->
+    <div id="result-overlay" class="hidden fixed inset-0 z-[80] result-victory-bg backdrop-blur-md overflow-y-auto nice-scroll flex items-start sm:items-center justify-center p-3 sm:p-6">
+      <div id="result-confetti-layer" class="pointer-events-none fixed inset-0 overflow-hidden z-0"></div>
+
+      <div id="result-card" class="result-card-enter relative z-10 w-full max-w-3xl my-auto rounded-3xl bg-slate-900/92 border border-amber-400/50 shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden">
+        <div id="result-header" class="relative px-5 pt-5 pb-4 text-center border-b border-white/10 bg-gradient-to-b from-amber-500/20 via-amber-500/5 to-transparent">
+          <div id="result-crest" class="mx-auto mb-2 w-14 h-14 sm:w-20 sm:h-20 flex items-center justify-center"></div>
+          <span id="result-badge" class="inline-block px-3 py-0.5 mb-1.5 rounded-full text-[11px] font-black tracking-widest uppercase border bg-amber-400/20 text-amber-200 border-amber-300/50">VICTORY</span>
+          <h2 id="result-title" class="text-3xl sm:text-5xl font-black tracking-tight text-amber-300">勝利！</h2>
+          <p id="result-subtitle" class="mt-1.5 text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed"></p>
+        </div>
+
+        <div class="p-3.5 sm:p-5 space-y-3.5">
+          <div id="result-mvp-card" class="rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-500/12 via-slate-800/85 to-sky-500/12 p-3 sm:p-3.5 result-mvp-glow"></div>
+          <div id="result-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+          <div class="rounded-2xl bg-slate-950/65 border border-slate-700/70 px-3.5 py-2.5">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1.5">
+              <span id="result-player-dmg-label" class="text-sky-300">己方輸出 0</span>
+              <span class="text-slate-400 tracking-wider">總輸出佔比</span>
+              <span id="result-enemy-dmg-label" class="text-rose-300">敵方輸出 0</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden flex">
+              <div id="result-player-dmg-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-500" style="width:50%"></div>
+              <div id="result-enemy-dmg-bar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-500" style="width:50%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-slate-950/55 border border-sky-500/30 p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-black text-sky-300">己方陣容戰報</span>
+                <span id="result-player-alive" class="text-[10px] font-mono font-bold text-slate-300">存活 0/3</span>
+              </div>
+              <div id="result-player-list" class="space-y-2"></div>
+            </div>
+            <div class="rounded-2xl bg-slate-950/55 border border-rose-500/30 p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-black text-rose-300">敵方陣容戰報</span>
+                <span id="result-enemy-alive" class="text-[10px] font-mono font-bold text-slate-300">存活 0/3</span>
+              </div>
+              <div id="result-enemy-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <div class="pt-1 flex flex-col sm:flex-row gap-2.5 justify-center">
+            <button id="btn-rematch" type="button" class="flex-1 px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:brightness-110 active:scale-95 transition text-slate-950 font-black text-sm sm:text-base shadow-lg cursor-pointer">
+              🔄 再戰一場
+            </button>
+            <button id="btn-reselect" type="button" class="flex-1 px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 transition text-white font-bold text-sm sm:text-base shadow-lg cursor-pointer">
+              ⚔️ 調整隊伍與道具
+            </button>
+            <button id="btn-result-title" type="button" class="flex-1 px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-600 text-slate-100 font-bold text-sm sm:text-base cursor-pointer">
+              🏠 返回主畫面
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

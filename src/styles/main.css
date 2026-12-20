@@ -1,0 +1,474 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: 'Noto Sans TC', 'Inter', sans-serif;
+  background: #090d16;
+  color: #f8fafc;
+  overscroll-behavior: none;
+}
+
+/* Safe-area helpers for notched phones & tablets */
+.safe-top {
+  padding-top: max(0.4rem, env(safe-area-inset-top));
+}
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+.safe-pad {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+/* 主畫面背景星雲與網格動畫 */
+.hero-bg {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.22), transparent 40%),
+    radial-gradient(circle at 80% 30%, rgba(244, 63, 94, 0.20), transparent 42%),
+    radial-gradient(circle at 50% 85%, rgba(250, 204, 21, 0.14), transparent 45%),
+    linear-gradient(160deg, #070b14 0%, #0f172a 50%, #111827 100%);
+}
+.pokeball-float {
+  animation: floatY 3.5s ease-in-out infinite;
+}
+@keyframes floatY {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(4deg); }
+}
+
+/* 戰場質感與動態震動 */
+#arena-stage {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(30, 64, 175, 0.28) 0%, rgba(15, 23, 42, 0.96) 72%),
+    linear-gradient(180deg, #0b1220 0%, #131c31 50%, #0b1220 100%);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.65);
+}
+.arena-shake {
+  animation: shakeArena 0.35s cubic-bezier(.36, .07, .19, .97) both;
+}
+@keyframes shakeArena {
+  10%, 90% { transform: translate3d(-4px, 2px, 0); }
+  20%, 80% { transform: translate3d(5px, -3px, 0); }
+  30%, 50%, 70% { transform: translate3d(-6px, 3px, 0); }
+  40%, 60% { transform: translate3d(6px, -2px, 0); }
+}
+
+/* 精靈圖層 */
+.fighter-entity {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 20;
+}
+.fighter-sprite {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none !important;
+  max-height: none !important;
+  display: block;
+  z-index: 2;
+  transform: translate(-50%, -58%);
+  object-fit: contain;
+  user-select: none;
+  transition: filter 0.2s ease, opacity 0.15s ease;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
+}
+.fighter-hit-flash {
+  filter: brightness(2.8) saturate(0.2) drop-shadow(0 0 18px rgba(255, 255, 255, 0.95)) !important;
+}
+.mega-aura-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  border: 2.5px solid rgba(250, 204, 21, 0.9);
+  box-shadow: 0 0 22px rgba(236, 72, 153, 0.75), inset 0 0 16px rgba(56, 189, 248, 0.7);
+  animation: spinMega 2.2s linear infinite;
+}
+@keyframes spinMega {
+  0% { transform: translate(-50%, -50%) scale(0.95) rotate(0deg); }
+  50% { transform: translate(-50%, -50%) scale(1.08) rotate(180deg); }
+  100% { transform: translate(-50%, -50%) scale(0.95) rotate(360deg); }
+}
+
+/* 浮動文字動畫 */
+.float-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 45;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  animation: floatUpFade 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes floatUpFade {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.85); }
+  20% { opacity: 1; transform: translate(-50%, -95%) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -185%) scale(0.95); }
+}
+
+/* Mega 按鈕發光脈衝 */
+.btn-mega-ready {
+  background: linear-gradient(135deg, #ec4899 0%, #a855f7 45%, #38bdf8 100%);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  animation: megaPulse 1.6s ease-in-out infinite;
+}
+@keyframes megaPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.04); filter: brightness(1.2); }
+}
+.fighter-charging {
+  filter: brightness(1.45) drop-shadow(0 0 18px rgba(250, 204, 21, 0.9)) !important;
+}
+
+/* 自訂滾動條 */
+.nice-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.nice-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 99px; }
+.nice-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.7); border-radius: 99px; }
+.nice-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.9); }
+
+.move-btn {
+  transition: transform 0.1s ease, filter 0.15s ease;
+  touch-action: manipulation;
+}
+.move-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* 2D 鍵盤按鍵指示 */
+.keycap {
+  box-shadow: 0 3px 0 #1e293b;
+  transition: all 0.08s ease;
+}
+.keycap-active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #1e293b;
+  background: #38bdf8 !important;
+  color: #082f49 !important;
+}
+
+/* ===================== 三端自適應控制排版 (Desktop / Tablet / Mobile) ===================== */
+.joystick-zone {
+  display: none;
+  position: relative;
+  width: 108px;
+  height: 108px;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+.joystick-base {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.85));
+  border: 2px solid rgba(56, 189, 248, 0.5);
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.25), 0 4px 16px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.joystick-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 9999px;
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  pointer-events: none;
+}
+.joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #7dd3fc 0%, #0284c7 65%, #0369a1 100%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.65), 0 4px 10px rgba(0, 0, 0, 0.6);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.05s linear;
+  pointer-events: none;
+}
+.joystick-zone.joystick-active .joystick-base {
+  border-color: rgba(56, 189, 248, 0.95);
+  box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.4), 0 0 20px rgba(56, 189, 248, 0.35);
+}
+
+#desktop-dpad {
+  display: flex;
+}
+
+/* 手機直向：左手搖桿 + 右手緊湊 2x2 招式與 Mega 鍵 */
+html[data-layout="mobile-portrait"] .joystick-zone {
+  display: flex;
+  width: 106px;
+  height: 106px;
+}
+html[data-layout="mobile-portrait"] #desktop-dpad {
+  display: none;
+}
+html[data-layout="mobile-portrait"] #battle-controls-footer {
+  padding-top: 0.45rem;
+  padding-bottom: max(0.55rem, env(safe-area-inset-bottom));
+}
+
+/* 手機橫向：超精簡 HUD 與底部一字排開操作條，把最大畫面留給 2D 戰場 */
+html[data-layout="mobile-landscape"] .joystick-zone {
+  display: flex;
+  width: 82px;
+  height: 82px;
+}
+html[data-layout="mobile-landscape"] .joystick-base {
+  width: 76px;
+  height: 76px;
+}
+html[data-layout="mobile-landscape"] .joystick-knob {
+  width: 34px;
+  height: 34px;
+}
+html[data-layout="mobile-landscape"] #desktop-dpad {
+  display: none;
+}
+html[data-layout="mobile-landscape"] #battle-hud-header {
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+}
+html[data-layout="mobile-landscape"] #battle-controls-footer {
+  padding-top: 0.25rem;
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+html[data-layout="mobile-landscape"] #action-control-right {
+  flex-direction: row;
+  align-items: center;
+}
+html[data-layout="mobile-landscape"] #moves-bar {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+html[data-layout="mobile-landscape"] .move-btn {
+  padding: 0.3rem 0.4rem;
+}
+
+/* 平板模式（768px–1180px 或觸控大螢幕）：同時提供舒適搖桿與寬敞招式卡 */
+html[data-layout="tablet"] .joystick-zone {
+  display: flex;
+  width: 112px;
+  height: 112px;
+}
+html[data-layout="tablet"] .joystick-base {
+  width: 102px;
+  height: 102px;
+}
+html[data-layout="tablet"] #desktop-dpad {
+  display: none;
+}
+
+/* ===================== 全螢幕 Mega 進化動畫特效 ===================== */
+#mega-cutscene-overlay {
+  background: radial-gradient(circle at 50% 45%, rgba(30, 12, 56, 0.94) 0%, rgba(5, 8, 22, 0.98) 72%);
+  animation: megaFadeIn 0.22s ease-out forwards;
+}
+#mega-cutscene-overlay.mega-exit-active {
+  opacity: 0;
+  transition: opacity 0.28s ease-in;
+}
+@keyframes megaFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.mega-keystone-orb {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(232, 121, 249, 0.16) 60%, transparent 100%);
+  box-shadow: 0 0 42px rgba(232, 121, 249, 0.8), 0 0 20px rgba(56, 189, 248, 0.65);
+}
+.mega-banner-box {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(59, 7, 100, 0.75) 50%, rgba(15, 23, 42, 0.90) 100%);
+}
+.mega-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.58rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+}
+.mega-stat-heal {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(74, 222, 128, 0.55);
+}
+#mega-cutscene-overlay.mega-reveal-active {
+  animation: megaShake 0.42s cubic-bezier(.36, .07, .19, .97) both;
+}
+@keyframes megaShake {
+  10%, 90% { transform: translate3d(-6px, 3px, 0); }
+  20%, 80% { transform: translate3d(7px, -4px, 0); }
+  30%, 50%, 70% { transform: translate3d(-8px, 4px, 0); }
+  40%, 60% { transform: translate3d(8px, -3px, 0); }
+}
+
+/* 主畫面裝飾動畫 */
+.title-grid-floor {
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.22) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(460px) rotateX(68deg);
+  transform-origin: center bottom;
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 80%, #000 10%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 85% at 50% 80%, #000 10%, transparent 78%);
+}
+.title-beam {
+  position: absolute;
+  top: -18%;
+  width: 34vw;
+  min-width: 240px;
+  height: 120vh;
+  pointer-events: none;
+  filter: blur(28px);
+  opacity: 0.24;
+  transform-origin: top center;
+  animation: beamSway 9s ease-in-out infinite alternate;
+}
+.title-beam-left {
+  left: -4%;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.85) 0%, rgba(56, 189, 248, 0) 75%);
+  transform: rotate(-22deg);
+}
+.title-beam-right {
+  right: -4%;
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.8) 0%, rgba(244, 63, 94, 0) 75%);
+  transform: rotate(22deg);
+  animation-delay: -4.5s;
+  animation-name: beamSwayRight;
+}
+@keyframes beamSway {
+  0% { opacity: 0.16; transform: rotate(-24deg) scaleX(0.92); }
+  100% { opacity: 0.30; transform: rotate(-16deg) scaleX(1.08); }
+}
+@keyframes beamSwayRight {
+  0% { opacity: 0.16; transform: rotate(24deg) scaleX(0.92); }
+  100% { opacity: 0.30; transform: rotate(16deg) scaleX(1.08); }
+}
+.title-spark {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: sparkDrift linear infinite;
+}
+@keyframes sparkDrift {
+  0% { transform: translateY(18px) scale(0.6); opacity: 0; }
+  18% { opacity: 0.85; }
+  82% { opacity: 0.55; }
+  100% { transform: translateY(-130px) scale(1.1); opacity: 0; }
+}
+.title-orbit-cw { animation: orbitSpinCW 14s linear infinite; }
+.title-orbit-ccw { animation: orbitSpinCCW 10s linear infinite; }
+@keyframes orbitSpinCW {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes orbitSpinCCW {
+  from { transform: translate(-50%, -50%) rotate(360deg); }
+  to { transform: translate(-50%, -50%) rotate(0deg); }
+}
+.title-hero-float { animation: heroFloat 4.8s ease-in-out infinite; }
+.title-hero-float-delay { animation: heroFloat 5.2s ease-in-out infinite; animation-delay: -2.4s; }
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-14px); }
+}
+.title-cta-primary { position: relative; overflow: hidden; }
+.title-cta-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -65%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  transform: skewX(-22deg);
+  animation: sheenSweep 4.2s ease-in-out infinite;
+}
+@keyframes sheenSweep {
+  0%, 55% { left: -65%; }
+  100% { left: 135%; }
+}
+.keycap-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.35rem;
+  padding: 0 0.32rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  border: 1px solid rgba(148, 163, 184, 0.48);
+  box-shadow: 0 2px 0 #090d16;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+/* 結算畫面 */
+.result-victory-bg {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(250, 204, 21, 0.24), transparent 48%),
+    radial-gradient(ellipse at 18% 82%, rgba(56, 189, 248, 0.16), transparent 46%),
+    radial-gradient(ellipse at 82% 82%, rgba(16, 185, 129, 0.16), transparent 46%),
+    rgba(6, 10, 20, 0.88);
+}
+.result-defeat-bg {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(244, 63, 94, 0.24), transparent 50%),
+    radial-gradient(ellipse at 50% 88%, rgba(79, 70, 229, 0.16), transparent 48%),
+    rgba(6, 9, 18, 0.90);
+}
+.result-card-enter {
+  animation: resultPopIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes resultPopIn {
+  0% { opacity: 0; transform: translateY(22px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.result-mvp-glow {
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  border-radius: 3px;
+  opacity: 0;
+  animation: confettiFall linear infinite;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.95; }
+  88% { opacity: 0.88; }
+  100% { transform: translateY(108vh) rotate(560deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pokeball-float, .title-beam, .title-spark, .title-orbit-cw, .title-orbit-ccw,
+  .title-hero-float, .title-hero-float-delay, .title-cta-primary::after,
+  .result-card-enter, .confetti-piece, .btn-mega-ready {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,603 @@
+import { ARENA_W, ARENA_H, FIGHTER_RADIUS, battle, getPlayer, getEnemy } from './state.js';
+import { applySpriteWithFallback } from '../utils/uiHelpers.js';
+
+export function fitArenaStage() {
+  const wrap = document.getElementById('arena-wrap');
+  const stage = document.getElementById('arena-stage');
+  if (!wrap || !stage) return;
+  const style = window.getComputedStyle(wrap);
+  const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const availW = Math.max(200, wrap.clientWidth - padX);
+  const availH = Math.max(120, wrap.clientHeight - padY);
+  const ratio = ARENA_W / ARENA_H;
+
+  let targetW = Math.min(availW, 1280);
+  let targetH = targetW / ratio;
+  if (targetH > availH) {
+    targetH = availH;
+    targetW = targetH * ratio;
+  }
+  stage.style.width = Math.floor(targetW) + 'px';
+  stage.style.height = Math.floor(targetH) + 'px';
+}
+
+export function setBattleLog(msg) {
+  const el = document.getElementById('battle-log-pill');
+  if (el) el.textContent = msg;
+}
+
+export function spawnFloatingText(worldX, worldY, text, color = '#ffffff', size = 18) {
+  const layer = document.getElementById('floating-layer');
+  const stage = document.getElementById('arena-stage');
+  if (!layer || !stage) return;
+  const rect = stage.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const px = (worldX / ARENA_W) * rect.width;
+  const py = (worldY / ARENA_H) * rect.height;
+  const scale = Math.max(0.68, Math.min(1.05, rect.width / 820));
+  const div = document.createElement('div');
+  div.className = 'float-text';
+  div.textContent = text;
+  div.style.left = `${px}px`;
+  div.style.top = `${Math.max(18, py - 24)}px`;
+  div.style.color = color;
+  div.style.fontSize = `${Math.round(size * scale)}px`;
+  layer.appendChild(div);
+  setTimeout(() => div.remove(), 1050);
+}
+
+export function triggerArenaShake() {
+  const stage = document.getElementById('arena-stage');
+  if (!stage) return;
+  stage.classList.remove('arena-shake');
+  void stage.offsetWidth;
+  stage.classList.add('arena-shake');
+}
+
+export function syncFighterVisual(mon, entityId, spriteId, ringId) {
+  const entity = document.getElementById(entityId);
+  const img = document.getElementById(spriteId);
+  const ring = document.getElementById(ringId);
+  const stage = document.getElementById('arena-stage');
+  if (!entity || !img || !stage) return;
+  const rect = stage.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const sx = (mon.x / ARENA_W) * rect.width;
+  const sy = (mon.y / ARENA_H) * rect.height;
+  const scale = Math.min(rect.width / ARENA_W, rect.height / ARENA_H);
+  const elevPx = (mon.z || 0) * (rect.height / ARENA_H);
+  const spritePx = Math.max(52, Math.min(138, 128 * scale));
+
+  entity.style.transform = `translate3d(${sx}px, ${sy - elevPx}px, 0)`;
+  img.style.width = `${spritePx}px`;
+  img.style.height = `${spritePx}px`;
+  img.style.maxWidth = 'none';
+  img.style.maxHeight = 'none';
+  img.classList.toggle('fighter-hit-flash', mon.hitFlash > 0);
+  img.classList.toggle('fighter-charging', mon.actionLock > 0 && mon.hitFlash <= 0);
+  img.style.opacity = mon.alpha !== undefined ? String(mon.alpha) : (mon.invulnTimer > 0 ? '0.72' : '1');
+
+  const flip = mon.facingX < -0.1 ? -1 : 1;
+  const dynScale = mon.scale || 1;
+  const rotDeg = ((mon.rot || 0) * 180) / Math.PI;
+  img.style.transform = `translate(-50%, -58%) scaleX(${flip * dynScale}) scaleY(${dynScale}) rotate(${rotDeg}deg)`;
+
+  const label = document.getElementById(entityId.replace('-entity', '-ring-label'));
+  if (label) {
+    label.style.top = `${-Math.round(spritePx * 0.60 * dynScale + 16)}px`;
+    label.style.opacity = mon.alpha < 0.25 ? '0.25' : '1';
+    label.style.zIndex = '3';
+  }
+
+  if (ring) {
+    if (mon.megaActive && mon.alpha > 0.25) {
+      ring.classList.remove('hidden');
+      ring.style.width = `${spritePx * 1.15 * dynScale}px`;
+      ring.style.height = `${spritePx * 1.15 * dynScale}px`;
+    } else {
+      ring.classList.add('hidden');
+    }
+  }
+}
+
+export function refreshFighterSprites() {
+  const p = getPlayer();
+  const e = getEnemy();
+  if (p) applySpriteWithFallback(document.getElementById('player-sprite'), p.spriteId, p.name, p.types[0], p.cssFilter);
+  if (e) applySpriteWithFallback(document.getElementById('enemy-sprite'), e.spriteId, e.name, e.types[0], e.cssFilter);
+}
+
+export function renderBattleCanvas() {
+    const canvas = document.getElementById('battle-canvas');
+    const stage = document.getElementById('arena-stage');
+    if (!canvas || !stage) return;
+    const rect = stage.getBoundingClientRect();
+    const cw = Math.max(1, Math.floor(rect.width));
+    const ch = Math.max(1, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.floor(cw * dpr);
+    const ph = Math.floor(ch * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sx = cw / ARENA_W;
+    const sy = ch / ARENA_H;
+    ctx.clearRect(0, 0, cw, ch);
+
+    // 1. 繪製 2D 道館場地格線與中線
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx <= ARENA_W; gx += 100) {
+        ctx.beginPath(); ctx.moveTo(gx * sx, 0); ctx.lineTo(gx * sx, ch); ctx.stroke();
+    }
+    for (let gy = 0; gy <= ARENA_H; gy += 104) {
+        ctx.beginPath(); ctx.moveTo(0, gy * sy); ctx.lineTo(cw, gy * sy); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cw / 2, 0); ctx.lineTo(cw / 2, ch); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cw / 2, ch / 2, 110 * sx, 95 * sy, 0, 0, Math.PI * 2); ctx.stroke();
+
+    // 2. 繪製地面傷害前搖警告範圍（清楚給所有人看見！）
+    for (const tg of battle.telegraphs) {
+        const prog = Math.min(1, tg.t / Math.max(0.01, tg.dur));
+        const pulse = 0.72 + Math.sin(tg.t * 26) * 0.22;
+        ctx.save();
+        ctx.setLineDash([8 * sx, 6 * sx]);
+        if (tg.shape === 'circle') {
+            ctx.fillStyle = tg.color;
+            ctx.globalAlpha = 0.16 * pulse;
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, tg.r * sx, 0, Math.PI * 2); ctx.fill();
+            // 內部充能擴張圓
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 0.30 + prog * 0.35;
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, tg.r * sx * prog, 0, Math.PI * 2); ctx.fill();
+            // 外邊框
+            ctx.strokeStyle = tg.color;
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.92;
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, tg.r * sx, 0, Math.PI * 2); ctx.stroke();
+        } else if (tg.shape === 'ring') {
+            // 空心環形震波前搖區（站中心內圈或外圈以外皆安全）
+            const inR = (tg.innerR || 40) * sx;
+            const outR = tg.r * sx;
+            const ringW = Math.max(2, outR - inR);
+            const midR = (inR + outR) * 0.5;
+            ctx.strokeStyle = tg.color;
+            ctx.lineWidth = ringW;
+            ctx.globalAlpha = 0.16 * pulse;
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, midR, 0, Math.PI * 2); ctx.stroke();
+            // 充能擴張指示線
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 0.45 + prog * 0.45;
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, inR + (outR - inR) * prog, 0, Math.PI * 2); ctx.stroke();
+            // 內外雙邊框
+            ctx.lineWidth = 2.5;
+            ctx.globalAlpha = 0.9;
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, inR, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(tg.x * sx, tg.y * sy, outR, 0, Math.PI * 2); ctx.stroke();
+        } else if (tg.shape === 'line') {
+            ctx.strokeStyle = tg.color;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.18 * pulse;
+            ctx.lineWidth = tg.width * sx;
+            ctx.beginPath(); ctx.moveTo(tg.x1 * sx, tg.y1 * sy); ctx.lineTo(tg.x2 * sx, tg.y2 * sy); ctx.stroke();
+            // 中央充能條
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 0.32 + prog * 0.40;
+            ctx.lineWidth = tg.width * sx * prog;
+            ctx.beginPath(); ctx.moveTo(tg.x1 * sx, tg.y1 * sy); ctx.lineTo(tg.x2 * sx, tg.y2 * sy); ctx.stroke();
+            // 中心白線警示
+            ctx.strokeStyle = '#ffffff';
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        } else if (tg.shape === 'polyline') {
+            // 如基格爾德 Z 字形 / 連鎖閃電前搖危險範圍
+            const pts = tg.points || [];
+            if (pts.length >= 2) {
+                const trace = () => {
+                    ctx.beginPath();
+                    ctx.moveTo(pts[0][0] * sx, pts[0][1] * sy);
+                    for (let k = 1; k < pts.length; k++) {
+                        ctx.lineTo(pts[k][0] * sx, pts[k][1] * sy);
+                    }
+                };
+                ctx.strokeStyle = tg.color;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.globalAlpha = 0.20 * pulse;
+                ctx.lineWidth = tg.width * sx;
+                trace(); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 0.30 + prog * 0.42;
+                ctx.lineWidth = Math.max(4, tg.width * sx * prog);
+                trace(); ctx.stroke();
+                ctx.strokeStyle = '#ffffff';
+                ctx.globalAlpha = 0.65;
+                ctx.lineWidth = 2.5;
+                trace(); ctx.stroke();
+            }
+        } else if (tg.shape === 'cone') {
+            // 扇形掃射前搖危險範圍
+            ctx.fillStyle = tg.color;
+            ctx.globalAlpha = 0.16 * pulse;
+            ctx.beginPath();
+            ctx.moveTo(tg.x * sx, tg.y * sy);
+            ctx.arc(tg.x * sx, tg.y * sy, tg.range * sx, tg.angle - tg.spread, tg.angle + tg.spread);
+            ctx.closePath(); ctx.fill();
+            // 充能展開扇形
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 0.28 + prog * 0.36;
+            ctx.beginPath();
+            ctx.moveTo(tg.x * sx, tg.y * sy);
+            ctx.arc(tg.x * sx, tg.y * sy, tg.range * sx * prog, tg.angle - tg.spread, tg.angle + tg.spread);
+            ctx.closePath(); ctx.fill();
+            // 邊框
+            ctx.strokeStyle = tg.color;
+            ctx.lineWidth = 2.5;
+            ctx.globalAlpha = 0.92;
+            ctx.beginPath();
+            ctx.moveTo(tg.x * sx, tg.y * sy);
+            ctx.arc(tg.x * sx, tg.y * sy, tg.range * sx, tg.angle - tg.spread, tg.angle + tg.spread);
+            ctx.closePath(); ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // 2.5 繪製場上持續物件（漩渦牽引、設置陷阱地雷）
+    for (const hz of battle.hazards) {
+        const remain = Math.max(0, hz.dur - hz.t);
+        const fade = Math.min(1, remain / 0.45);
+        ctx.save();
+        ctx.translate(hz.x * sx, hz.y * sy);
+        if (hz.kind === 'vortex') {
+            // 旋轉漩渦牽引領域
+            const spin = hz.t * 4.2;
+            ctx.globalAlpha = 0.22 * fade;
+            ctx.fillStyle = hz.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, hz.r * sx, hz.r * sy, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.globalAlpha = 0.85 * fade;
+            ctx.strokeStyle = hz.color;
+            ctx.lineCap = 'round';
+            for (let arm = 0; arm < 3; arm++) {
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                const baseA = spin + (arm * Math.PI * 2) / 3;
+                for (let step = 0; step <= 18; step++) {
+                    const frac = step / 18;
+                    const rr = (0.16 + frac * 0.82) * hz.r;
+                    const ang = baseA + frac * 2.5;
+                    const px = Math.cos(ang) * rr * sx;
+                    const py = Math.sin(ang) * rr * sy;
+                    if (step === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 18 * sx, 16 * sy, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (hz.kind === 'trap') {
+            // 屬性地雷 / 岩菱陷阱
+            const pulse = 0.86 + Math.sin(hz.t * 8) * 0.14;
+            ctx.globalAlpha = 0.22 * fade;
+            ctx.strokeStyle = hz.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, hz.triggerR * sx * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.globalAlpha = 0.92 * fade;
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = hz.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            const mr = 16 * Math.min(sx, sy) * pulse;
+            for (let k = 0; k < 6; k++) {
+                const a = (Math.PI / 3) * k + hz.t * 1.4;
+                const px = Math.cos(a) * mr;
+                const py = Math.sin(a) * mr;
+                if (k === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = hz.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, mr * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // 3. 繪製即時光束與高能雷射
+    for (const b of battle.beams) {
+        const alpha = Math.max(0, 1 - b.t / Math.max(0.01, b.dur));
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = alpha * 0.88;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = Math.max(2, b.width * Math.min(sx, sy) * (0.65 + 0.35 * alpha));
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(b.x1 * sx, b.y1 * sy);
+        ctx.lineTo(b.x2 * sx, b.y2 * sy);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = b.coreColor || '#ffffff';
+        ctx.lineWidth = Math.max(1.5, b.width * Math.min(sx, sy) * 0.38 * alpha);
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(b.x1 * sx, b.y1 * sy);
+        ctx.lineTo(b.x2 * sx, b.y2 * sy);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 4. 繪製彈道（直線、連射、迴旋折返、追蹤導彈）
+    for (const pr of battle.projectiles) {
+        const px = pr.x * sx;
+        const py = pr.y * sy;
+        const prR = Math.max(6, pr.r * Math.min(sx, sy));
+        const velAng = Math.atan2(pr.vy, pr.vx);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.shadowColor = pr.color;
+        ctx.shadowBlur = 12;
+
+        if (pr.shape === 'shuriken') {
+            ctx.rotate(pr.life * 22);
+            ctx.fillStyle = pr.color;
+            ctx.beginPath();
+            for (let k = 0; k < 4; k++) {
+                const a = (Math.PI / 2) * k;
+                ctx.lineTo(Math.cos(a) * prR * 1.4, Math.sin(a) * prR * 1.4);
+                ctx.lineTo(Math.cos(a + 0.45) * prR * 0.42, Math.sin(a + 0.45) * prR * 0.42);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(0, 0, prR * 0.28, 0, Math.PI * 2); ctx.fill();
+        } else if (pr.shape === 'boomerang') {
+            ctx.rotate((pr.age || 0) * 18);
+            ctx.strokeStyle = pr.color;
+            ctx.lineWidth = Math.max(4, prR * 0.36);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, prR * 0.92, 0.2, Math.PI * 1.45);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(2, prR * 0.14);
+            ctx.beginPath();
+            ctx.arc(0, 0, prR * 0.92, 0.35, Math.PI * 1.3);
+            ctx.stroke();
+        } else if (pr.shape === 'homing') {
+            ctx.rotate(velAng);
+            ctx.fillStyle = pr.color;
+            ctx.beginPath();
+            ctx.moveTo(prR * 1.35, 0);
+            ctx.lineTo(-prR * 0.85, -prR * 0.72);
+            ctx.lineTo(-prR * 0.35, 0);
+            ctx.lineTo(-prR * 0.85, prR * 0.72);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(prR * 0.15, 0, prR * 0.32, 0, Math.PI * 2); ctx.fill();
+        } else if (pr.shape === 'leaf') {
+            ctx.rotate(velAng);
+            ctx.fillStyle = pr.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, prR * 1.3, prR * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ecfdf5';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(-prR, 0); ctx.lineTo(prR, 0); ctx.stroke();
+        } else if (pr.shape === 'rock') {
+            ctx.rotate(pr.life * 9);
+            ctx.fillStyle = pr.color;
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let k = 0; k < 5; k++) {
+                const a = (Math.PI * 2 * k) / 5;
+                const rad = prR * (k % 2 === 0 ? 1.15 : 0.85);
+                if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+                else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (pr.shape === 'flame') {
+            ctx.rotate(velAng);
+            const grad = ctx.createRadialGradient(prR * 0.2, 0, prR * 0.1, 0, 0, prR * 1.3);
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.55, pr.color);
+            grad.addColorStop(1, 'rgba(239,68,68,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.ellipse(-prR * 0.15, 0, prR * 1.35, prR * 0.85, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (pr.shape === 'bubble') {
+            ctx.fillStyle = pr.color;
+            ctx.globalAlpha = 0.78;
+            ctx.beginPath(); ctx.arc(0, 0, prR, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = 0.9;
+            ctx.beginPath(); ctx.arc(-prR * 0.3, -prR * 0.3, prR * 0.26, 0, Math.PI * 2); ctx.fill();
+        } else if (pr.shape === 'bolt') {
+            ctx.rotate(velAng);
+            ctx.strokeStyle = '#fefce8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-prR * 1.2, -prR * 0.35);
+            ctx.lineTo(-prR * 0.2, prR * 0.35);
+            ctx.lineTo(prR * 0.4, -prR * 0.3);
+            ctx.lineTo(prR * 1.25, 0);
+            ctx.stroke();
+        } else {
+            const grad = ctx.createRadialGradient(0, 0, prR * 0.12, 0, 0, prR);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.45, pr.color);
+            grad.addColorStop(1, 'rgba(15,23,42,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(0, 0, prR * 1.15, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // 5. 繪製粒子、衝擊環、斬擊弧、刻痕與奧義法陣
+    for (const fx of battle.effects) {
+        const p = Math.min(1, fx.t / Math.max(0.01, fx.dur));
+        const alpha = 1 - p;
+        ctx.save();
+        if (fx.kind === 'ring') {
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = Math.max(2, 6 * alpha);
+            ctx.beginPath();
+            ctx.arc(fx.x * sx, fx.y * sy, fx.r * Math.min(sx, sy), 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (fx.kind === 'novaWave') {
+            const curR = (fx.innerR + (fx.maxR - fx.innerR) * p) * Math.min(sx, sy);
+            ctx.globalAlpha = alpha * 0.92;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = Math.max(4, 24 * alpha);
+            ctx.beginPath();
+            ctx.arc(fx.x * sx, fx.y * sy, curR, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (fx.kind === 'spark') {
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = fx.color;
+            ctx.beginPath();
+            ctx.arc(fx.x * sx, fx.y * sy, Math.max(1.5, fx.size * Math.min(sx, sy) * (0.4 + 0.6 * alpha)), 0, Math.PI * 2);
+            ctx.fill();
+        } else if (fx.kind === 'slash') {
+            ctx.translate(fx.x * sx, fx.y * sy);
+            ctx.rotate(fx.angle);
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = Math.max(3, 14 * alpha);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, 56 * Math.min(sx, sy) * (0.85 + p * 0.3), -1.05, 1.05);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(1.5, 5 * alpha);
+            ctx.beginPath();
+            ctx.arc(0, 0, 56 * Math.min(sx, sy) * (0.85 + p * 0.3), -0.85, 0.85);
+            ctx.stroke();
+        } else if (fx.kind === 'ghost') {
+            ctx.globalAlpha = alpha * 0.45;
+            ctx.fillStyle = fx.color;
+            ctx.beginPath();
+            ctx.ellipse(fx.x * sx, fx.y * sy, 28 * sx, 34 * sy, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (fx.kind === 'emberLine') {
+            ctx.globalAlpha = alpha * 0.95;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = 10 * Math.min(sx, sy);
+            ctx.lineCap = 'round';
+            ctx.shadowColor = fx.color;
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.moveTo(fx.x1 * sx, fx.y1 * sy);
+            ctx.lineTo(fx.x2 * sx, fx.y2 * sy);
+            ctx.stroke();
+        } else if (fx.kind === 'orbitBuff') {
+            const ox = (fx.owner ? fx.owner.x : fx.x) * sx;
+            const oy = (fx.owner ? fx.owner.y : fx.y) * sy;
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(ox, oy + 12 * sy, (36 + p * 26) * sx, (18 + p * 12) * sy, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let k = 0; k < 6; k++) {
+                const a = p * 7 + (Math.PI * 2 * k) / 6;
+                const px = ox + Math.cos(a) * 44 * sx;
+                const py = oy - p * 46 * sy + Math.sin(a) * 16 * sy;
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fx.kind === 'debuffRing') {
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(fx.x * sx, fx.y * sy, (82 * (1 - p * 0.45)) * sx, (54 * (1 - p * 0.45)) * sy, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (fx.kind === 'clockAura') {
+            const ox = (fx.owner ? fx.owner.x : fx.x) * sx;
+            const oy = (fx.owner ? fx.owner.y : fx.y) * sy;
+            const r = 92 * Math.min(sx, sy);
+            ctx.translate(ox, oy);
+            ctx.globalAlpha = alpha * 0.9;
+            ctx.strokeStyle = fx.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 12; k++) {
+                const a = (Math.PI * 2 * k) / 12;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82);
+                ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                ctx.stroke();
+            }
+            ctx.rotate(fx.t * 5);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.72, 0); ctx.stroke();
+            ctx.rotate(fx.t * -9);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.52); ctx.stroke();
+        } else if (fx.kind === 'geomancyRing') {
+            const ox = (fx.owner ? fx.owner.x : fx.x) * sx;
+            const oy = (fx.owner ? fx.owner.y : fx.y) * sy;
+            for (let k = 0; k < 3; k++) {
+                ctx.globalAlpha = alpha * 0.85;
+                ctx.strokeStyle = ['#f472b6', '#4ade80', '#38bdf8'][k];
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.ellipse(ox, oy, (42 + p * 95 + k * 18) * sx, (24 + p * 54 + k * 10) * sy, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+
+    // 6. 繪製雙方地面陰影（依離地高度 z 動態縮放）
+    const p = getPlayer();
+    const e = getEnemy();
+    for (const mon of [p, e]) {
+        if (!mon || mon.hp <= 0) continue;
+        const zRatio = Math.max(0.25, 1 - (mon.z || 0) / 260);
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.globalAlpha = (mon.alpha !== undefined ? mon.alpha : 1) * zRatio * 0.85;
+        ctx.beginPath();
+        ctx.ellipse(mon.x * sx, (mon.y + 18) * sy, 38 * sx * zRatio, 14 * sy * zRatio, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 同步 HTML 寶可夢精靈層位置與狀態
+    if (p) syncFighterVisual(p, 'player-entity', 'player-sprite', 'player-mega-ring');
+    if (e) syncFighterVisual(e, 'enemy-entity', 'enemy-sprite', 'enemy-mega-ring');
+}
+
