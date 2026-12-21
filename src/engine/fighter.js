@@ -52,7 +52,7 @@ export function createFighter(pick, isPlayer) {
       defMult *= 1.18;
       spdMult *= 0.96;
       zygardeTransformed = true;
-      displayName = '基格爾德（100%）';
+      displayName = `${entry.name}（100%）`;
       initialMoveFormKey = 'z100';
     }
   } else {
@@ -68,11 +68,11 @@ export function createFighter(pick, isPlayer) {
     if (entry.id === 718) {
       if (chosenForm.key === 'z100') {
         zygardeTransformed = true;
-        displayName = '基格爾德（100%）';
+        displayName = `${entry.name}（100%）`;
       } else if (chosenForm.key === 'z10') {
-        displayName = '基格爾德（10%）';
+        displayName = `${entry.name}（10%）`;
       } else {
-        displayName = '基格爾德（50%）';
+        displayName = `${entry.name}（50%）`;
       }
     }
   }

@@ -1,4 +1,5 @@
 import { TYPE_LIST } from './types.js';
+import { getPunNameByDexId } from './punNames.js';
 
 export const MEGA_OPTIONS = {
     3:   [ { id:'mega',   label:'超級妙蛙花',     spriteId:10033, types:['草','毒'],      atk:1.18, def:1.28, spd:1.00 } ],
@@ -8,16 +9,16 @@ export const MEGA_OPTIONS = {
     ],
     9:   [ { id:'mega',   label:'超級水箭龜',     spriteId:10036, types:['水'],           atk:1.26, def:1.22, spd:1.04 } ],
     65:  [ { id:'mega',   label:'超級胡地',       spriteId:10037, types:['超能力'],       atk:1.30, def:1.10, spd:1.24 } ],
-    94:  [ { id:'mega',   label:'超級耿鬼',       spriteId:10038, types:['幽靈','毒'],    atk:1.30, def:1.15, spd:1.20 } ],
-    130: [ { id:'mega',   label:'超級暴鯉龍',     spriteId:10041, types:['水','惡'],      atk:1.25, def:1.22, spd:1.06 } ],
+    94:  [ { id:'mega',   label:'超級梗鬼',       spriteId:10038, types:['幽靈','毒'],    atk:1.30, def:1.15, spd:1.20 } ],
+    130: [ { id:'mega',   label:'超級暴力龍',     spriteId:10041, types:['水','惡'],      atk:1.25, def:1.22, spd:1.06 } ],
     150: [
-        { id:'mega-x', label:'超級超夢X',   spriteId:10043, types:['超能力','格鬥'], atk:1.32, def:1.15, spd:1.10 },
-        { id:'mega-y', label:'超級超夢Y',   spriteId:10044, types:['超能力'],        atk:1.35, def:1.10, spd:1.20 }
+        { id:'mega-x', label:'超級超猛X',   spriteId:10043, types:['超能力','格鬥'], atk:1.32, def:1.15, spd:1.10 },
+        { id:'mega-y', label:'超級超猛Y',   spriteId:10044, types:['超能力'],        atk:1.35, def:1.10, spd:1.20 }
     ],
     212: [ { id:'mega',   label:'超級巨鉗螳螂',   spriteId:10046, types:['蟲','鋼'],      atk:1.22, def:1.26, spd:1.08 } ],
     248: [ { id:'mega',   label:'超級班基拉斯',   spriteId:10049, types:['岩石','惡'],    atk:1.24, def:1.26, spd:1.12 } ],
     254: [ { id:'mega',   label:'超級蜥蜴王',     spriteId:10065, types:['草','龍'],      atk:1.28, def:1.12, spd:1.20 } ],
-    257: [ { id:'mega',   label:'超級火焰雞',     spriteId:10050, types:['火','格鬥'],    atk:1.28, def:1.14, spd:1.18 } ],
+    257: [ { id:'mega',   label:'超級火焰肌',     spriteId:10050, types:['火','格鬥'],    atk:1.28, def:1.14, spd:1.18 } ],
     260: [ { id:'mega',   label:'超級巨沼怪',     spriteId:10064, types:['水','地面'],    atk:1.26, def:1.22, spd:1.12 } ],
     282: [ { id:'mega',   label:'超級沙奈朵',     spriteId:10051, types:['超能力','妖精'], atk:1.30, def:1.14, spd:1.16 } ],
     302: [ { id:'mega',   label:'超級勾魂眼',     spriteId:10066, types:['惡','幽靈'],    atk:1.15, def:1.42, spd:0.95 } ],
@@ -37,12 +38,12 @@ export const MEGA_OPTIONS = {
     384: [ { id:'mega',   label:'超級烈空坐',     spriteId:10079, types:['龍','飛行'],    atk:1.30, def:1.15, spd:1.18 } ],
     428: [ { id:'mega',   label:'超級長耳兔',     spriteId:10088, types:['一般','格鬥'],  atk:1.32, def:1.12, spd:1.22 } ],
     445: [
-        { id:'mega',   label:'超級烈咬陸鯊',   spriteId:10058, types:['龍','地面'],    atk:1.26, def:1.18, spd:1.02 },
-        { id:'mega-z', label:'超級烈咬陸鯊Z',  spriteId:10309, types:['龍'],           atk:1.18, def:0.96, spd:1.44, era:'za-dlc', isZMega:true }
+        { id:'mega',   label:'超級烈咬路殺',   spriteId:10058, types:['龍','地面'],    atk:1.26, def:1.18, spd:1.02 },
+        { id:'mega-z', label:'超級烈咬路殺Z',  spriteId:10309, types:['龍'],           atk:1.18, def:0.96, spd:1.44, era:'za-dlc', isZMega:true }
     ],
     448: [
-        { id:'mega',   label:'超級路卡利歐',   spriteId:10059, types:['格鬥','鋼'],    atk:1.28, def:1.14, spd:1.18 },
-        { id:'mega-z', label:'超級路卡利歐Z',  spriteId:10310, types:['格鬥','鋼'],    atk:1.40, def:1.02, spd:1.46, era:'za-dlc', isZMega:true }
+        { id:'mega',   label:'超級路卡利歐巴',   spriteId:10059, types:['格鬥','鋼'],    atk:1.28, def:1.14, spd:1.18 },
+        { id:'mega-z', label:'超級路卡利歐巴Z',  spriteId:10310, types:['格鬥','鋼'],    atk:1.40, def:1.02, spd:1.46, era:'za-dlc', isZMega:true }
     ],
     475: [ { id:'mega',   label:'超級艾路雷朵',   spriteId:10068, types:['超能力','格鬥'], atk:1.28, def:1.16, spd:1.22 } ],
     719: [ { id:'mega',   label:'超級蒂安希',     spriteId:10075, types:['岩石','妖精'],  atk:1.36, def:1.05, spd:1.32 } ],
@@ -67,7 +68,7 @@ export const MEGA_OPTIONS = {
     36:  [ { id:'mega',   label:'超級皮可西',     spriteId:10278, types:['妖精','飛行'],  atk:1.42, def:1.24, spd:1.17, era:'za' } ],
     71:  [ { id:'mega',   label:'超級大食花',     spriteId:10279, types:['草','毒'],      atk:1.29, def:1.32, spd:1.00, era:'za' } ],
     121: [ { id:'mega',   label:'超級寶石海星',   spriteId:10280, types:['水','超能力'],  atk:1.40, def:1.24, spd:1.04, era:'za' } ],
-    149: [ { id:'mega',   label:'超級快龍',       spriteId:10281, types:['龍','飛行'],    atk:1.18, def:1.22, spd:1.24, era:'za' } ],
+    149: [ { id:'mega',   label:'超級快龍蝦',       spriteId:10281, types:['龍','飛行'],    atk:1.18, def:1.22, spd:1.24, era:'za' } ],
     154: [ { id:'mega',   label:'超級大竺葵',     spriteId:10282, types:['草','妖精'],    atk:1.44, def:1.16, spd:1.00, era:'za' } ],
     160: [ { id:'mega',   label:'超級大力鱷',     spriteId:10283, types:['水','龍'],      atk:1.44, def:1.20, spd:1.02, era:'za' } ],
     227: [ { id:'mega',   label:'超級盔甲鳥',     spriteId:10284, types:['鋼','飛行'],    atk:1.48, def:0.94, spd:1.42, era:'za' } ],
@@ -120,6 +121,26 @@ export const MEGA_OPTIONS = {
     ],
     998: [ { id:'mega',   label:'超級戟脊龍',     spriteId:10325, types:['龍','冰'],      atk:1.24, def:1.20, spd:1.04, era:'za-dlc' } ]
 };
+
+// 同步所有 97 種 Mega 型態顯示名稱為對應寶可夢的諧音梗名稱（保留 X/Y/Z 與括號變體後綴）
+const MEGA_SUFFIX_MAP = {
+    'mega-x': 'X',
+    'mega-y': 'Y',
+    'mega-z': 'Z',
+    'mega-f': '（雌）',
+    'mega-original': '（500年前）',
+    'mega-curly': '（上弓）',
+    'mega-droopy': '（下垂）',
+    'mega-stretchy': '（平挺）',
+};
+for (const [dexIdStr, list] of Object.entries(MEGA_OPTIONS)) {
+    const dexId = Number(dexIdStr);
+    const basePun = getPunNameByDexId(dexId);
+    for (const m of list) {
+        const suffix = dexId === 678 && m.id === 'mega' ? '（雄）' : (MEGA_SUFFIX_MAP[m.id] || '');
+        m.label = `超級${basePun}${suffix}`;
+    }
+}
 
 export function getMegaSpeciesCount() {
     return Object.keys(MEGA_OPTIONS).length;

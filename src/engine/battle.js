@@ -206,7 +206,7 @@ export function applyDamage(attacker, defender, move, dmgScale = 1) {
   if (defender.id === 718 && defender.ability === '群聚變形' && !defender.zygardeTransformed && !defender.megaActive && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) {
     defender.zygardeTransformed = true;
     defender.formKey = 'z100';
-    defender.displayName = '基格爾德（100%）';
+    defender.displayName = `${defender.name}（100%）`;
     defender.spriteId = 10120;
     const bonusHp = Math.round(defender.maxHp * 0.42);
     defender.maxHp += bonusHp;

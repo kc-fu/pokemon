@@ -15,7 +15,7 @@ export const HELD_ITEMS = [
     { id:'muscle-band',      name:'💪 力量頭帶（近戰/突進+20%）', group:'泛用對戰' },
     { id:'wise-glasses',     name:'👓 博識眼鏡（遠程/橫掃+20%）', group:'泛用對戰' },
     { id:'heavy-duty-boots', name:'🥾 厚底靴（移速+14%）', group:'泛用對戰' },
-    { id:'light-ball',       name:'⚡ 電氣球（皮卡丘傷害1.8x）', group:'專屬/型態轉換' },
+    { id:'light-ball',       name:'⚡ 電氣球（皮卡秋傷害1.8x）', group:'專屬/型態轉換' },
     { id:'lustrous-globe',   name:'💧 水起源石頭（帕路奇亞起源）', group:'專屬/型態轉換' },
     { id:'adamant-crystal',  name:'⏰ 大金剛寶珠（帝牙盧卡起源）', group:'專屬/型態轉換' },
     { id:'griseous-core',    name:'🌑 白金寶珠（騎拉帝納起源）', group:'專屬/型態轉換' },

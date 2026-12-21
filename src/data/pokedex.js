@@ -1,28 +1,29 @@
 import { EN_TYPE_TO_ZH } from './types.js';
 import { getDefaultAbilityByTypes } from './abilities.js';
 import { getOfficialTypesByDexId } from './dexTypes.js';
+import { getPunNameByDexId } from './punNames.js';
 
 export const CURATED = [
     // Gen 1
     [3,   '妙蛙花',     'Venusaur',    1, ['草','毒'],      80, 100, 100, 80,  '茂盛',     false],
     [6,   '噴火龍',     'Charizard',   1, ['火','飛行'],    78, 109, 85,  100, '猛火',     false],
     [9,   '水箭龜',     'Blastoise',   1, ['水'],           79, 85,  105, 78,  '激流',     false],
-    [25,  '皮卡丘',     'Pikachu',     1, ['電'],           45, 72,  55,  95,  '避雷針',   false],
+    [25,  '皮卡秋',     'Pikachu',     1, ['電'],           45, 72,  55,  95,  '避雷針',   false],
     [59,  '風速狗',     'Arcanine',    1, ['火'],           90, 110, 80,  95,  '威嚇',     false],
     [65,  '胡地',       'Alakazam',    1, ['超能力'],       55, 135, 95,  120, '魔法防守', false],
-    [94,  '耿鬼',       'Gengar',      1, ['幽靈','毒'],    60, 130, 75,  110, '飄浮',     false],
-    [130, '暴鯉龍',     'Gyarados',    1, ['水','飛行'],    95, 125, 100, 81,  '威嚇',     false],
-    [131, '拉普拉斯',   'Lapras',      1, ['水','冰'],      130,85,  95,  60,  '儲水',     false],
+    [94,  '梗鬼',       'Gengar',      1, ['幽靈','毒'],    60, 130, 75,  110, '飄浮',     false],
+    [130, '暴力龍',     'Gyarados',    1, ['水','飛行'],    95, 125, 100, 81,  '威嚇',     false],
+    [131, '拉普拉絲',   'Lapras',      1, ['水','冰'],      130,85,  95,  60,  '儲水',     false],
     [133, '伊布',       'Eevee',       1, ['一般'],         55, 55,  65,  55,  '適應力',   false],
     [134, '水伊布',     'Vaporeon',    1, ['水'],           130,110, 95,  65,  '儲水',     false],
     [135, '雷伊布',     'Jolteon',     1, ['電'],           65, 110, 95,  130, '避雷針',   false],
     [136, '火伊布',     'Flareon',     1, ['火'],           65, 130, 110, 65,  '引火',     false],
-    [143, '卡比獸',     'Snorlax',     1, ['一般'],         160,110, 110, 30,  '結實',     false],
+    [143, '卡比瘦',     'Snorlax',     1, ['一般'],         160,110, 110, 30,  '結實',     false],
     [144, '急凍鳥',     'Articuno',    1, ['冰','飛行'],    90, 95,  125, 85,  '壓迫感',   true],
     [145, '閃電鳥',     'Zapdos',      1, ['電','飛行'],    90, 125, 90,  100, '靜電',     true],
     [146, '火焰鳥',     'Moltres',     1, ['火','飛行'],    90, 125, 90,  90,  '壓迫感',   true],
-    [149, '快龍',       'Dragonite',   1, ['龍','飛行'],    91, 134, 100, 80,  '多重鱗片', false],
-    [150, '超夢',       'Mewtwo',      1, ['超能力'],       106,154, 90,  130, '壓迫感',   true],
+    [149, '快龍蝦',     'Dragonite',   1, ['龍','飛行'],    91, 134, 100, 80,  '多重鱗片', false],
+    [150, '超猛',       'Mewtwo',      1, ['超能力'],       106,154, 90,  130, '壓迫感',   true],
     [151, '夢幻',       'Mew',         1, ['超能力'],       100,100, 100, 100, '變幻自如', true],
     // Gen 2
     [196, '太陽伊布',   'Espeon',      2, ['超能力'],       65, 130, 95,  110, '魔法鏡',   false],
@@ -38,7 +39,7 @@ export const CURATED = [
     [250, '鳳王',       'Ho-Oh',       2, ['火','飛行'],    106,130, 154, 90,  '再生力',   true],
     // Gen 3
     [254, '蜥蜴王',     'Sceptile',    3, ['草'],           70, 105, 85,  120, '茂盛',     false],
-    [257, '火焰雞',     'Blaziken',    3, ['火','格鬥'],    80, 120, 70,  80,  '加速',     false],
+    [257, '火焰肌',     'Blaziken',    3, ['火','格鬥'],    80, 120, 70,  80,  '加速',     false],
     [260, '巨沼怪',     'Swampert',    3, ['水','地面'],    100,110, 90,  60,  '激流',     false],
     [282, '沙奈朵',     'Gardevoir',   3, ['超能力','妖精'],68, 125, 115, 80,  '妖精氣場', false],
     [302, '勾魂眼',     'Sableye',     3, ['惡','幽靈'],    50, 75,  75,  50,  '暗黑氣場', false],
@@ -59,8 +60,8 @@ export const CURATED = [
     // Gen 4
     [392, '烈焰猴',     'Infernape',   4, ['火','格鬥'],    76, 104, 71,  108, '猛火',     false],
     [428, '長耳兔',     'Lopunny',     4, ['一般'],         65, 76,  84,  105, '技術高手', false],
-    [445, '烈咬陸鯊',   'Garchomp',    4, ['龍','地面'],    108,130, 95,  102, '粗糙皮膚', false],
-    [448, '路卡利歐',   'Lucario',     4, ['格鬥','鋼'],    70, 115, 70,  90,  '適應力',   false],
+    [445, '烈咬路殺',   'Garchomp',    4, ['龍','地面'],    108,130, 95,  102, '粗糙皮膚', false],
+    [448, '路卡利歐巴', 'Lucario',     4, ['格鬥','鋼'],    70, 115, 70,  90,  '適應力',   false],
     [464, '超甲狂犀',   'Rhyperior',   4, ['地面','岩石'],  115,140, 130, 40,  '堅硬岩石', false],
     [468, '波克基斯',   'Togekiss',    4, ['妖精','飛行'],  85, 120, 115, 80,  '妖精氣場', false],
     [475, '艾路雷朵',   'Gallade',     4, ['超能力','格鬥'],68, 125, 115, 80,  '毅力',     false],
@@ -188,7 +189,7 @@ export const CURATED = [
 ];
 
 export const POKEDEX_LIST = CURATED.map(r => ({
-    id: r[0], name: r[1], enName: r[2], gen: r[3], types: [...r[4]],
+    id: r[0], name: getPunNameByDexId(r[0], r[1]), enName: r[2], gen: r[3], types: [...r[4]],
     hp: r[5], atk: r[6], def: r[7], spd: r[8], ability: r[9],
     isLegendary: !!r[10], detailLoaded: true
 }));
@@ -225,7 +226,7 @@ export async function fetchAllPokedex(onUpdated) {
             const en = item.name ? item.name.charAt(0).toUpperCase() + item.name.slice(1) : `#${id}`;
             const types = getOfficialTypesByDexId(id);
             const entry = {
-                id, name: en, enName: en, gen: guessGenById(id),
+                id, name: getPunNameByDexId(id, en), enName: en, gen: guessGenById(id),
                 types, hp: 72, atk: 82, def: 78, spd: 78,
                 ability: getDefaultAbilityByTypes(types, id),
                 isLegendary: false, detailLoaded: false
@@ -284,10 +285,7 @@ export async function ensurePokemonDetail(id) {
         }
         if (spRes.ok) {
             const sp = await spRes.json();
-            const zhHant = (sp.names || []).find(n => n.language.name === 'zh-Hant');
-            const zhHans = (sp.names || []).find(n => n.language.name === 'zh-Hans');
-            if (zhHant && zhHant.name) entry.name = zhHant.name;
-            else if (zhHans && zhHans.name) entry.name = zhHans.name;
+            entry.name = getPunNameByDexId(id, entry.name);
             entry.isLegendary = !!(sp.is_legendary || sp.is_mythical);
         }
         entry.detailLoaded = true;
