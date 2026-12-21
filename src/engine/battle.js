@@ -531,17 +531,21 @@ function stepBattle(dt) {
     }
   }
 
-  // Update skill sequences
-  for (let i = battle.sequences.length - 1; i >= 0; i--) {
-    const s = battle.sequences[i];
+  // Update skill sequences (snapshot-safe: callbacks may trigger handleFaint / switch / spawn new sequences)
+  for (const s of [...battle.sequences]) {
+    if (!s || !battle.sequences.includes(s)) continue;
     s.t += dt;
     if (s.update) s.update(s, dt);
-    if (s.t >= s.dur) battle.sequences.splice(i, 1);
+    if (s.t >= s.dur) {
+      const idx = battle.sequences.indexOf(s);
+      if (idx >= 0) battle.sequences.splice(idx, 1);
+    }
+    if (!battle.active || battle.cinematicLock) return;
   }
 
-  // Update telegraphs (keep owner-anchored telegraphs tracking live Pokemon movement!)
-  for (let i = battle.telegraphs.length - 1; i >= 0; i--) {
-    const tg = battle.telegraphs[i];
+  // Update telegraphs (snapshot-safe: onFire may trigger handleFaint which filters battle.telegraphs!)
+  for (const tg of [...battle.telegraphs]) {
+    if (!tg || !battle.telegraphs.includes(tg)) continue;
     tg.t += dt;
     if (tg.followOwner && tg.owner) {
       const ox = tg.owner.x;
@@ -576,15 +580,22 @@ function stepBattle(dt) {
     }
     if (!tg.fired && tg.t >= tg.dur) {
       tg.fired = true;
+      const idx = battle.telegraphs.indexOf(tg);
+      if (idx >= 0) battle.telegraphs.splice(idx, 1);
       if (tg.onFire) tg.onFire(tg);
-      battle.telegraphs.splice(i, 1);
+      if (!battle.active || battle.cinematicLock) return;
     }
   }
 
   // Update beams
   for (let i = battle.beams.length - 1; i >= 0; i--) {
-    battle.beams[i].t += dt;
-    if (battle.beams[i].t >= battle.beams[i].dur) battle.beams.splice(i, 1);
+    const b = battle.beams[i];
+    if (!b) {
+      battle.beams.splice(i, 1);
+      continue;
+    }
+    b.t += dt;
+    if (b.t >= b.dur) battle.beams.splice(i, 1);
   }
 
   // Player Movement: Keyboard (WASD/Arrows) + D-Pad + Virtual Analog Joystick (360-degree!)
@@ -638,12 +649,16 @@ function stepBattle(dt) {
     m.y = Math.max(FIGHTER_RADIUS, Math.min(ARENA_H - FIGHTER_RADIUS, m.y));
   }
 
-  // Projectiles
-  for (let i = battle.projectiles.length - 1; i >= 0; i--) {
-    const pr = battle.projectiles[i];
+  // Projectiles (snapshot-safe: applyDamage may trigger faint / finishBattle)
+  for (const pr of [...battle.projectiles]) {
+    if (!pr || !battle.projectiles.includes(pr)) continue;
+    const removePr = () => {
+      const idx = battle.projectiles.indexOf(pr);
+      if (idx >= 0) battle.projectiles.splice(idx, 1);
+    };
     const curTarget = pr.owner && pr.owner.isPlayer ? getEnemy() : getPlayer();
     if (!pr.owner || pr.owner.hp <= 0 || !curTarget) {
-      battle.projectiles.splice(i, 1);
+      removePr();
       continue;
     }
     if (pr.mode === 'boomerang') {
@@ -661,7 +676,7 @@ function stepBattle(dt) {
         pr.vx = (ox / od) * 680;
         pr.vy = (oy / od) * 680;
         if (pr.age > pr.outTime + 0.16 && od < 42) {
-          battle.projectiles.splice(i, 1);
+          removePr();
           continue;
         }
       }
@@ -703,29 +718,36 @@ function stepBattle(dt) {
           pr.hitOut = true;
           spawnRingBurst(pr.x, pr.y, pr.color, 50);
           applyDamage(pr.owner, curTarget, pr.move, 0.62);
+          if (!battle.active || battle.cinematicLock) return;
         } else if (pr.returning && !pr.hitBack) {
           pr.hitBack = true;
           spawnRingBurst(pr.x, pr.y, pr.color, 56);
           applyDamage(pr.owner, curTarget, pr.move, 0.68);
+          if (!battle.active || battle.cinematicLock) return;
         }
       } else {
+        removePr();
         spawnRingBurst(pr.x, pr.y, pr.color, 58);
         applyDamage(pr.owner, curTarget, pr.move, pr.dmgScale || 1.0);
-        battle.projectiles.splice(i, 1);
+        if (!battle.active || battle.cinematicLock) return;
         continue;
       }
     }
     if (pr.life <= 0 || pr.x < -30 || pr.x > ARENA_W + 30 || pr.y < -30 || pr.y > ARENA_H + 30) {
-      battle.projectiles.splice(i, 1);
+      removePr();
     }
   }
 
-  // Hazards
-  for (let i = battle.hazards.length - 1; i >= 0; i--) {
-    const hz = battle.hazards[i];
+  // Hazards (snapshot-safe)
+  for (const hz of [...battle.hazards]) {
+    if (!hz || !battle.hazards.includes(hz)) continue;
+    const removeHz = () => {
+      const idx = battle.hazards.indexOf(hz);
+      if (idx >= 0) battle.hazards.splice(idx, 1);
+    };
     hz.t += dt;
     if (hz.t >= hz.dur) {
-      battle.hazards.splice(i, 1);
+      removeHz();
       continue;
     }
     const target = hz.isPlayerOwned ? getEnemy() : getPlayer();
@@ -747,17 +769,19 @@ function stepBattle(dt) {
           playSFX('vortexTick', hz.move ? hz.move.type : '水');
           spawnBurstAt(target.x, target.y, hz.color, 6, 110);
           applyDamage(hz.owner, target, hz.move, 0.28);
+          if (!battle.active || battle.cinematicLock) return;
         }
       }
     } else if (hz.kind === 'trap') {
       const d = Math.hypot(target.x - hz.x, target.y - hz.y);
       if (d <= hz.triggerR + FIGHTER_RADIUS * 0.5 && target.invulnTimer <= 0 && (target.z || 0) < 35) {
+        removeHz();
         playSFX('boom', hz.move ? hz.move.type : '岩石');
         spawnRingBurst(hz.x, hz.y, hz.color, 72);
         spawnBurstAt(hz.x, hz.y, hz.color, 14, 190);
-        applyDamage(hz.owner, target, hz.move, 0.50);
         target.slowTimer = Math.max(target.slowTimer, 1.6);
-        battle.hazards.splice(i, 1);
+        applyDamage(hz.owner, target, hz.move, 0.50);
+        if (!battle.active || battle.cinematicLock) return;
       }
     }
   }
@@ -765,6 +789,10 @@ function stepBattle(dt) {
   // Particle effects
   for (let i = battle.effects.length - 1; i >= 0; i--) {
     const fx = battle.effects[i];
+    if (!fx) {
+      battle.effects.splice(i, 1);
+      continue;
+    }
     fx.t += dt;
     if (fx.kind === 'spark') {
       fx.x += fx.vx * dt;
