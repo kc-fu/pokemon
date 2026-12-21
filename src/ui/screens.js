@@ -1,7 +1,7 @@
 import { TYPE_LIST, TYPE_COLORS, CAT_META } from '../data/types.js';
 import { ABILITY_DESC } from '../data/abilities.js';
 import { HELD_ITEMS, ITEM_MAP } from '../data/items.js';
-import { MEGA_OPTIONS, getFormOptionsForDex } from '../data/forms.js';
+import { MEGA_OPTIONS, getFormOptionsForDex, getMegaSpeciesCount } from '../data/forms.js';
 import { CURATED, POKEDEX_LIST, POKEDEX_MAP, ensurePokemonDetail } from '../data/pokedex.js';
 import { playSFX } from '../audio/sfx.js';
 import { showToast, applySpriteWithFallback, formatMatchTime } from '../utils/uiHelpers.js';
@@ -52,7 +52,7 @@ export function toggleMegaOnlyFilter() {
   displayLimit = 60;
   const btn = document.getElementById('btn-filter-mega');
   if (btn) {
-    const megaSpeciesCount = Object.keys(MEGA_OPTIONS).length;
+    const megaSpeciesCount = getMegaSpeciesCount();
     btn.textContent = filterMegaOnly ? `🧬 Mega 篩選中 (${megaSpeciesCount})` : `🧬 只看 Mega (${megaSpeciesCount})`;
     btn.className = filterMegaOnly
       ? 'shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border border-fuchsia-300 bg-fuchsia-600 text-white shadow-[0_0_14px_rgba(217,70,239,0.55)] transition cursor-pointer'
@@ -71,6 +71,10 @@ export function showScreen(screenId) {
     renderDifficultySelector();
   }
   if (screenId === 'battle-screen') {
+    const active = document.activeElement;
+    if (active && active !== document.body && typeof active.blur === 'function') {
+      active.blur();
+    }
     requestAnimationFrame(() => fitArenaStage());
   }
 }
@@ -191,7 +195,12 @@ export function renderPokedexGrid() {
     if (filterType !== '全部' && !p.types.includes(filterType)) return false;
     if (q) {
       const num = String(p.id).padStart(4, '0');
-      const match = p.name.toLowerCase().includes(q) || p.enName.toLowerCase().includes(q) || num.includes(q) || String(p.id) === q;
+      const megaLabels = (MEGA_OPTIONS[p.id] || []).map((m) => m.label.toLowerCase());
+      const match = p.name.toLowerCase().includes(q)
+        || p.enName.toLowerCase().includes(q)
+        || num.includes(q)
+        || String(p.id) === q
+        || megaLabels.some((lbl) => lbl.includes(q));
       if (!match) return false;
     }
     return true;
@@ -312,7 +321,9 @@ export function renderSelectedPreview() {
     const formOpts = getFormOptionsForDex(pick.id);
     const chosenForm = formOpts.find((f) => f.key === pick.formKey) || formOpts[0];
 
-    const previewSpriteId = !chosenForm.isMega && chosenForm.spriteId ? chosenForm.spriteId : entry.id;
+    const previewSpriteId = chosenForm.isMega
+      ? (entry.id === 670 ? 10061 : entry.id)
+      : (chosenForm.spriteId || entry.id);
     const previewFilter = !chosenForm.isMega && chosenForm.cssFilter ? chosenForm.cssFilter : 'none';
     const previewTypes = !chosenForm.isMega && chosenForm.types ? chosenForm.types : entry.types;
 
@@ -335,7 +346,7 @@ export function renderSelectedPreview() {
     top.className = 'flex items-center gap-1.5 sm:gap-2 min-w-0';
     const img = document.createElement('img');
     img.className = 'w-9 h-9 sm:w-14 sm:h-14 object-contain shrink-0';
-    applySpriteWithFallback(img, previewSpriteId, entry.name, previewTypes[0], previewFilter);
+    applySpriteWithFallback(img, previewSpriteId, entry.name, previewTypes[0], previewFilter, entry.id);
     top.appendChild(img);
 
     const info = document.createElement('div');
@@ -636,7 +647,7 @@ export function openSwitchModal() {
     card.className = `flex flex-col items-center p-2 rounded-xl border text-center transition ${isCur ? 'bg-sky-900/50 border-sky-400 cursor-default' : alive ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 cursor-pointer' : 'bg-slate-900 border-slate-800 opacity-45 cursor-not-allowed'}`;
     const img = document.createElement('img');
     img.className = 'w-12 h-12 sm:w-14 sm:h-14 object-contain mb-1';
-    applySpriteWithFallback(img, mon.spriteId, mon.name, mon.types[0], mon.cssFilter);
+    applySpriteWithFallback(img, mon.spriteId, mon.name, mon.types[0], mon.cssFilter, mon.id);
     card.appendChild(img);
 
     const info = document.createElement('div');
@@ -714,7 +725,7 @@ function renderResultTeamCards(containerId, team, isPlayerSide) {
 
     const img = document.createElement('img');
     img.className = `w-11 h-11 object-contain shrink-0 ${fainted ? 'grayscale' : ''}`;
-    applySpriteWithFallback(img, mon.spriteId, mon.name, mon.types[0], mon.cssFilter);
+    applySpriteWithFallback(img, mon.spriteId, mon.name, mon.types[0], mon.cssFilter, mon.id);
     row.appendChild(img);
 
     const barColor = fainted
@@ -797,7 +808,7 @@ export function finishBattleUI(playerWon, record) {
     mvpImgWrap.className = 'relative w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-slate-950/75 border border-amber-300/40 flex items-center justify-center shrink-0';
     const mvpImg = document.createElement('img');
     mvpImg.className = 'w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]';
-    applySpriteWithFallback(mvpImg, mvp.spriteId, mvp.name, mvp.types[0], mvp.cssFilter);
+    applySpriteWithFallback(mvpImg, mvp.spriteId, mvp.name, mvp.types[0], mvp.cssFilter, mvp.id);
     mvpImgWrap.appendChild(mvpImg);
     const mvpChip = document.createElement('span');
     mvpChip.textContent = playerWon ? 'MVP' : '王牌';

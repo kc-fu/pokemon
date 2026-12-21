@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="寶可夢全世代 2D 即時走位大對決：支援全 48 種經典 Mega 進化全螢幕動畫、進階戰術 AI（零 Token）、以及電腦／平板／手機三端自適應操控。" />
+  <meta name="description" content="寶可夢全世代 2D 即時走位大對決：收錄 Gen 1–9 至《寶可夢傳說 Z-A》全 97 種 Mega 進化全螢幕動畫、進階戰術 AI（零 Token）、以及電腦／平板／手機三端自適應操控。" />
   <meta property="og:title" content="寶可夢全世代 2D 大對決・Mega 進化競技場" />
-  <meta property="og:description" content="自由走位閃避、48 種 Mega 進化全螢幕演出、Gen 1–9 全圖鑑與多難度戰術 AI 對戰！" />
+  <meta property="og:description" content="自由走位閃避、全 97 種 Mega 進化（含 Z-A 與 Z 型態）全螢幕演出、Gen 1–9 全圖鑑與多難度戰術 AI 對戰！" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>寶可夢 2D 全世代大對決｜Mega 進化競技場</title>
@@ -52,7 +52,7 @@
         <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-3">
           <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-wider uppercase bg-sky-500/15 text-sky-200 border border-sky-400/40 backdrop-blur-md shadow">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            GEN 1–9・全 48 種 MEGA 進化
+            GEN 1–9・含 Z-A 全 97 種 MEGA 進化
           </span>
           <span id="title-roster-status" class="px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 backdrop-blur-md">
             精選圖鑑就緒・同步中
@@ -90,7 +90,7 @@
           寶可夢全世代大對決
         </h1>
         <p class="mt-2 text-xs sm:text-sm md:text-base text-slate-300 max-w-xl leading-relaxed">
-          電腦／平板／手機三端自適應・全 48 種 <span class="text-fuchsia-300 font-bold">Mega 進化全螢幕動畫</span>・離線高強度戰術 AI
+          電腦／平板／手機三端自適應・全 97 種 <span class="text-fuchsia-300 font-bold">Mega 進化（含 Z-A／Z 型態）</span>・離線高強度戰術 AI
         </p>
 
         <!-- 挑戰難度選擇器（100% 本地 AI，零 Token 消耗） -->
@@ -178,11 +178,11 @@
       <div class="flex flex-col md:flex-row gap-1.5 sm:gap-2 items-stretch md:items-center">
         <div class="flex gap-1.5 flex-1 min-w-0">
           <div class="relative flex-1 min-w-0">
-            <input id="pokedex-search" type="text" placeholder="搜尋名稱或編號（如 大針蜂 / 噴火龍 / 493）" class="w-full pl-3 pr-8 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+            <input id="pokedex-search" type="text" placeholder="搜尋名稱、編號或超級型態（如 快龍 / 雷丘X / 烈咬陸鯊Z / 718）" class="w-full pl-3 pr-8 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
             <button id="btn-clear-search" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs hidden cursor-pointer">✕</button>
           </div>
           <button id="btn-filter-mega" type="button" class="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black border border-fuchsia-400/60 bg-fuchsia-950/60 text-fuchsia-200 hover:bg-fuchsia-800/70 transition cursor-pointer">
-            🧬 只看 Mega (46)
+            🧬 只看 Mega (87)
           </button>
         </div>
         <div id="gen-filter-bar" class="flex items-center gap-1 overflow-x-auto nice-scroll pb-0.5"></div>

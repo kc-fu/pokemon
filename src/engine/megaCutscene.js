@@ -82,14 +82,19 @@ export function playMegaEvolutionCutscene({ mon, megaData, onMorph, onComplete }
   overlay.style.setProperty('--mega-c2', secondaryColor);
   overlay.classList.remove('hidden', 'mega-flash-active', 'mega-reveal-active', 'mega-exit-active');
 
+  const isZMega = !!megaData.isZMega;
   if (sideBadge) {
-    sideBadge.textContent = isPlayer ? 'PLAYER MEGA EVOLUTION' : 'RIVAL MEGA EVOLUTION';
+    sideBadge.textContent = isPlayer
+      ? (isZMega ? 'PLAYER Z-MEGA EVOLUTION' : 'PLAYER MEGA EVOLUTION')
+      : (isZMega ? 'RIVAL Z-MEGA EVOLUTION' : 'RIVAL MEGA EVOLUTION');
     sideBadge.className = isPlayer
       ? 'inline-flex items-center gap-2 px-4 py-1 rounded-full text-[11px] sm:text-xs font-black tracking-[0.22em] uppercase border bg-sky-500/25 text-sky-200 border-sky-300/70 shadow-[0_0_24px_rgba(56,189,248,0.55)]'
       : 'inline-flex items-center gap-2 px-4 py-1 rounded-full text-[11px] sm:text-xs font-black tracking-[0.22em] uppercase border bg-rose-500/25 text-rose-200 border-rose-300/70 shadow-[0_0_24px_rgba(244,63,94,0.55)]';
   }
   if (subtitleEl) {
-    subtitleEl.textContent = `${mon.name} 的超級石與鑰石產生了強烈共鳴！`;
+    subtitleEl.textContent = isZMega
+      ? `${mon.name} 引爆了 Z 次元超極限共鳴，覺醒為 Z 超級進化！`
+      : `${mon.name} 的超級石與鑰石產生了強烈共鳴！`;
   }
   if (titleEl) {
     titleEl.textContent = megaData.label;
@@ -103,8 +108,8 @@ export function playMegaEvolutionCutscene({ mon, megaData, onMorph, onComplete }
     statsEl.innerHTML = buildStatBoostHtml(megaData);
   }
 
-  applySpriteWithFallback(baseImg, mon.spriteId, mon.name, mon.types[0], mon.cssFilter);
-  applySpriteWithFallback(megaImg, megaData.spriteId, megaData.label, megaData.types[0], 'none');
+  applySpriteWithFallback(baseImg, mon.spriteId, mon.name, mon.types[0], mon.cssFilter, mon.id);
+  applySpriteWithFallback(megaImg, megaData.spriteId, megaData.label, megaData.types[0], 'none', mon.id);
 
   // Reset stage classes
   if (baseImg) {

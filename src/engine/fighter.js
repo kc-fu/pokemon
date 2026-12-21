@@ -35,14 +35,21 @@ export function createFighter(pick, isPlayer) {
 
   if (chosenForm.isMega) {
     selectedMegaId = chosenForm.megaId;
-  } else if (chosenForm.key !== 'base') {
+    if (entry.id === 670) spriteId = 10061; // 永恆之花花葉蒂本體
+    else if (entry.id === 678 && chosenForm.megaId === 'mega-f') spriteId = 10025;
+    else if (entry.id === 801 && chosenForm.megaId === 'mega-original') spriteId = 10147;
+    else if (entry.id === 978 && chosenForm.megaId === 'mega-droopy') spriteId = 10258;
+    else if (entry.id === 978 && chosenForm.megaId === 'mega-stretchy') spriteId = 10259;
+  } else {
     if (chosenForm.spriteId) spriteId = chosenForm.spriteId;
-    if (chosenForm.cssFilter) cssFilter = chosenForm.cssFilter;
-    if (chosenForm.types) types = [...chosenForm.types];
-    if (chosenForm.atk) atkMult *= chosenForm.atk;
-    if (chosenForm.def) defMult *= chosenForm.def;
-    if (chosenForm.hp) hpMult *= chosenForm.hp;
-    if (chosenForm.spd) spdMult *= chosenForm.spd;
+    if (chosenForm.key !== 'base') {
+      if (chosenForm.cssFilter) cssFilter = chosenForm.cssFilter;
+      if (chosenForm.types) types = [...chosenForm.types];
+      if (chosenForm.atk) atkMult *= chosenForm.atk;
+      if (chosenForm.def) defMult *= chosenForm.def;
+      if (chosenForm.hp) hpMult *= chosenForm.hp;
+      if (chosenForm.spd) spdMult *= chosenForm.spd;
+    }
   }
 
   const item = pick.item || '';

@@ -44,16 +44,31 @@ export function getArtworkUrl(spriteId) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${idNum}.png`;
 }
 
-export function applySpriteWithFallback(imgEl, spriteId, name, typeName, cssFilter = 'none') {
+export function getHomeArtworkUrl(spriteId) {
+  const idNum = spriteId || 25;
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${idNum}.png`;
+}
+
+export function applySpriteWithFallback(imgEl, spriteId, name, typeName, cssFilter = 'none', fallbackBaseId = null) {
   if (!imgEl) return;
   const idNum = spriteId || 25;
-  imgEl.style.filter = cssFilter && cssFilter !== 'none' ? cssFilter : '';
+  const baseFilter = cssFilter && cssFilter !== 'none' ? cssFilter : '';
+  imgEl.style.filter = baseFilter;
   imgEl.dataset.fallbackStep = '0';
   imgEl.onerror = () => {
     const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
     if (step === 0) {
       imgEl.dataset.fallbackStep = '1';
+      imgEl.src = getHomeArtworkUrl(idNum);
+    } else if (step === 1) {
+      imgEl.dataset.fallbackStep = '2';
       imgEl.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${idNum}.png`;
+    } else if (step === 2 && fallbackBaseId && fallbackBaseId !== idNum) {
+      imgEl.dataset.fallbackStep = '3';
+      if (!baseFilter && idNum >= 10000) {
+        imgEl.style.filter = 'saturate(1.22) contrast(1.06) drop-shadow(0 0 12px rgba(232,121,249,0.75))';
+      }
+      imgEl.src = getArtworkUrl(fallbackBaseId);
     } else {
       imgEl.onerror = null;
       imgEl.src = svgFallbackUri(name, typeName);

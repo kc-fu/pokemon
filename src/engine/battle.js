@@ -195,8 +195,8 @@ export function applyDamage(attacker, defender, move, dmgScale = 1) {
     spawnFloatingText(attacker.x, attacker.y - 18, `吸取 +${heal}`, '#f43f5e', 14);
   }
 
-  // Zygarde Power Construct 100% Complete Form
-  if (defender.id === 718 && defender.ability === '群聚變形' && !defender.zygardeTransformed && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) {
+  // Zygarde Power Construct 100% Complete Form (do not override Mega Zygarde)
+  if (defender.id === 718 && defender.ability === '群聚變形' && !defender.zygardeTransformed && !defender.megaActive && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) {
     defender.zygardeTransformed = true;
     defender.spriteId = 10120;
     const bonusHp = Math.round(defender.maxHp * 0.42);
@@ -404,7 +404,11 @@ export function togglePause(forceState) {
   const btn = document.getElementById('btn-pause-toggle');
   if (btn) btn.textContent = next ? '▶️' : '⏸️';
   if (next) uiHooks.clearInputState();
-  else battle.lastTime = performance.now();
+  else {
+    const active = document.activeElement;
+    if (active && active !== document.body && typeof active.blur === 'function') active.blur();
+    battle.lastTime = performance.now();
+  }
 }
 
 export function finishBattle(playerWon) {
@@ -784,6 +788,11 @@ export async function startBattle() {
   if (fl) fl.innerHTML = '';
 
   uiHooks.showScreen('battle-screen');
+  uiHooks.clearInputState();
+  const activeEl = document.activeElement;
+  if (activeEl && activeEl !== document.body && typeof activeEl.blur === 'function') {
+    activeEl.blur();
+  }
   fitArenaStage();
 
   const p = getPlayer();

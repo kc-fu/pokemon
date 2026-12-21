@@ -104,8 +104,8 @@ export function syncFighterVisual(mon, entityId, spriteId, ringId) {
 export function refreshFighterSprites() {
   const p = getPlayer();
   const e = getEnemy();
-  if (p) applySpriteWithFallback(document.getElementById('player-sprite'), p.spriteId, p.name, p.types[0], p.cssFilter);
-  if (e) applySpriteWithFallback(document.getElementById('enemy-sprite'), e.spriteId, e.name, e.types[0], e.cssFilter);
+  if (p) applySpriteWithFallback(document.getElementById('player-sprite'), p.spriteId, p.name, p.types[0], p.cssFilter, p.id);
+  if (e) applySpriteWithFallback(document.getElementById('enemy-sprite'), e.spriteId, e.name, e.types[0], e.cssFilter, e.id);
 }
 
 export function renderBattleCanvas() {
