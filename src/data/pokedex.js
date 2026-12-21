@@ -1,5 +1,6 @@
-import { TYPE_LIST, EN_TYPE_TO_ZH } from './types.js';
+import { EN_TYPE_TO_ZH } from './types.js';
 import { getDefaultAbilityByTypes } from './abilities.js';
+import { getOfficialTypesByDexId } from './dexTypes.js';
 
 export const CURATED = [
     // Gen 1
@@ -222,7 +223,7 @@ export async function fetchAllPokedex(onUpdated) {
             const id = parseInt(m[1], 10);
             if (id < 1 || id > 1025 || POKEDEX_MAP.has(id)) continue;
             const en = item.name ? item.name.charAt(0).toUpperCase() + item.name.slice(1) : `#${id}`;
-            const types = [TYPE_LIST[id % TYPE_LIST.length]];
+            const types = getOfficialTypesByDexId(id);
             const entry = {
                 id, name: en, enName: en, gen: guessGenById(id),
                 types, hp: 72, atk: 82, def: 78, spd: 78,
