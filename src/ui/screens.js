@@ -322,7 +322,7 @@ export function renderSelectedPreview() {
     const chosenForm = formOpts.find((f) => f.key === pick.formKey) || formOpts[0];
 
     const previewSpriteId = chosenForm.isMega
-      ? (entry.id === 670 ? 10061 : entry.id)
+      ? (entry.id === 670 ? 10061 : entry.id === 718 ? 10120 : entry.id)
       : (chosenForm.spriteId || entry.id);
     const previewFilter = !chosenForm.isMega && chosenForm.cssFilter ? chosenForm.cssFilter : 'none';
     const previewTypes = !chosenForm.isMega && chosenForm.types ? chosenForm.types : entry.types;
@@ -456,7 +456,9 @@ export function renderTitleShowcase() {
   if (leftImg && leftEntry) {
     const formOpts = getFormOptionsForDex(leftEntry.id);
     const chosen = firstPick ? (formOpts.find((f) => f.key === firstPick.formKey) || formOpts[0]) : formOpts[0];
-    const spId = !chosen.isMega && chosen.spriteId ? chosen.spriteId : leftEntry.id;
+    const spId = chosen.isMega
+      ? (leftEntry.id === 670 ? 10061 : leftEntry.id === 718 ? 10120 : leftEntry.id)
+      : (chosen.spriteId || leftEntry.id);
     const flt = !chosen.isMega && chosen.cssFilter ? chosen.cssFilter : 'none';
     const t0 = !chosen.isMega && chosen.types && chosen.types[0] ? chosen.types[0] : leftEntry.types[0];
     applySpriteWithFallback(leftImg, spId, leftEntry.name, t0, flt);
@@ -488,7 +490,9 @@ export function renderTitleShowcase() {
     const entry = POKEDEX_MAP.get(pick.id) || POKEDEX_MAP.get(25);
     const formOpts = getFormOptionsForDex(entry.id);
     const chosenForm = formOpts.find((f) => f.key === pick.formKey) || formOpts[0];
-    const spriteId = !chosenForm.isMega && chosenForm.spriteId ? chosenForm.spriteId : entry.id;
+    const spriteId = chosenForm.isMega
+      ? (entry.id === 670 ? 10061 : entry.id === 718 ? 10120 : entry.id)
+      : (chosenForm.spriteId || entry.id);
     const cssFilter = !chosenForm.isMega && chosenForm.cssFilter ? chosenForm.cssFilter : 'none';
     const types = !chosenForm.isMega && chosenForm.types ? chosenForm.types : entry.types;
     const shortItem = pick.item && ITEM_MAP[pick.item] ? ITEM_MAP[pick.item].name.split('（')[0] : '無道具';
@@ -564,7 +568,8 @@ export function updateHUD() {
   document.getElementById('hud-enemy-party').innerHTML = battle.enemyTeam.map((m, i) => `<span class="w-2.5 h-2.5 rounded-full border border-white/60 ${m.hp <= 0 ? 'bg-slate-700 opacity-40' : i === battle.eIdx ? 'bg-rose-400 shadow-[0_0_6px_#fb7185]' : 'bg-amber-400'}"></span>`).join('');
 
   const megaBtn = document.getElementById('btn-mega');
-  const canMega = !!p.selectedMegaId && !p.megaDone && !battle.playerMegaUsed && p.hp > 0 && !battle.cinematicLock;
+  const zygardeNeeds100 = p.id === 718 && !p.zygardeTransformed;
+  const canMega = !!p.selectedMegaId && !p.megaDone && !battle.playerMegaUsed && p.hp > 0 && !battle.cinematicLock && !zygardeNeeds100;
   megaBtn.disabled = !canMega;
   if (p.megaDone) {
     megaBtn.textContent = '✨ 已 MEGA';
@@ -572,8 +577,13 @@ export function updateHUD() {
   } else if (battle.playerMegaUsed) {
     megaBtn.textContent = '🔒 本局已用';
     megaBtn.className = 'flex-1 lg:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold text-slate-400 border border-slate-700 bg-slate-800/80 opacity-50 cursor-not-allowed';
+  } else if (zygardeNeeds100 && p.selectedMegaId) {
+    megaBtn.textContent = '🔒 需100%型態';
+    megaBtn.title = '基格爾德須先處於 100% 完全體型態才能進行 Mega 進化';
+    megaBtn.className = 'flex-1 lg:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold text-emerald-300/80 border border-emerald-500/40 bg-emerald-950/60 opacity-75 cursor-not-allowed';
   } else if (canMega) {
     megaBtn.textContent = '🧬 MEGA';
+    megaBtn.title = '按 M 鍵啟動 Mega 進化（每局限用 1 次）';
     megaBtn.className = 'flex-1 lg:flex-none px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-black text-white border border-white/60 btn-mega-ready cursor-pointer';
   } else {
     megaBtn.textContent = '🧬 無 MEGA';

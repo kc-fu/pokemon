@@ -575,6 +575,112 @@ export function renderBattleCanvas() {
                 ctx.ellipse(ox, oy, (42 + p * 95 + k * 18) * sx, (24 + p * 54 + k * 10) * sy, 0, 0, Math.PI * 2);
                 ctx.stroke();
             }
+        } else if (fx.kind === 'megaCoreCharge') {
+            // 超級基格爾德頭頂發射口凝聚毀滅能量奇點
+            const baseX = fx.owner ? fx.owner.x + (fx.offsetX || 0) : fx.x;
+            const baseY = fx.owner ? fx.owner.y + (fx.offsetY || 0) - (fx.owner.z || 0) * 0.45 : fx.y;
+            const ox = baseX * sx;
+            const oy = baseY * sy;
+            const unit = Math.min(sx, sy);
+            const coreR = (10 + p * 38) * unit;
+            const pulse = 1 + Math.sin(fx.t * 36) * 0.12;
+
+            // 外圍收束旋轉法陣雙環
+            ctx.translate(ox, oy);
+            for (let rIdx = 0; rIdx < 2; rIdx++) {
+                ctx.save();
+                ctx.rotate(fx.t * (rIdx === 0 ? 5.5 : -7.2));
+                ctx.strokeStyle = rIdx === 0 ? '#4ade80' : '#22d3ee';
+                ctx.globalAlpha = 0.45 + p * 0.5;
+                ctx.lineWidth = Math.max(2, 3.2 * unit);
+                ctx.setLineDash([12 * unit, 8 * unit]);
+                const rad = Math.max(12 * unit, (88 - p * 48 + rIdx * 16) * unit);
+                ctx.beginPath();
+                ctx.arc(0, 0, rad, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 10 道向頭頂發射口匯聚的翡翠光絲
+            ctx.setLineDash([]);
+            for (let k = 0; k < 10; k++) {
+                const a = (Math.PI * 2 * k) / 10 + fx.t * 3.4;
+                const outerR = (96 - p * 40) * unit;
+                ctx.strokeStyle = k % 2 === 0 ? '#86efac' : '#67e8f9';
+                ctx.globalAlpha = 0.4 + p * 0.55;
+                ctx.lineWidth = Math.max(1.5, (2 + p * 2.5) * unit);
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+                ctx.lineTo(Math.cos(a) * coreR * 0.5, Math.sin(a) * coreR * 0.5);
+                ctx.stroke();
+            }
+
+            // 頭頂發射口高能翡翠白光球
+            const grad = ctx.createRadialGradient(0, 0, coreR * 0.1, 0, 0, coreR * 1.45 * pulse);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.32, '#fef08a');
+            grad.addColorStop(0.62, '#4ade80');
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            ctx.globalAlpha = Math.min(1, 0.55 + p * 0.45);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, coreR * 1.45 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (fx.kind === 'megaCoreBeam') {
+            // 超級基格爾德頭頂砲口超大範圍直線光束：砲口閃爆＋沿軸推進能量環
+            const x1 = fx.x1 * sx;
+            const y1 = fx.y1 * sy;
+            const x2 = fx.x2 * sx;
+            const y2 = fx.y2 * sy;
+            const unit = Math.min(sx, sy);
+            const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            const beamR = (fx.width || 148) * 0.5 * unit;
+
+            ctx.translate(x1, y1);
+            ctx.rotate(ang);
+
+            // 頭頂發射口耀斑爆發
+            const flareR = beamR * (1.55 - p * 0.35);
+            const muzzleGrad = ctx.createRadialGradient(0, 0, flareR * 0.08, 0, 0, flareR);
+            muzzleGrad.addColorStop(0, '#ffffff');
+            muzzleGrad.addColorStop(0.35, '#fef08a');
+            muzzleGrad.addColorStop(0.68, '#4ade80');
+            muzzleGrad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = muzzleGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, flareR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 沿直線光束高速向前推進的 6 道橢圓衝擊環
+            for (let k = 0; k < 6; k++) {
+                const travel = ((p * 2.2 + k / 6) % 1) * Math.min(len, 1050 * sx);
+                const ringScale = 0.85 + Math.sin(p * Math.PI + k) * 0.2;
+                ctx.globalAlpha = alpha * 0.85;
+                ctx.strokeStyle = k % 2 === 0 ? '#ecfeff' : '#4ade80';
+                ctx.lineWidth = Math.max(2.5, 5.5 * unit * alpha);
+                ctx.beginPath();
+                ctx.ellipse(travel, 0, 14 * unit, beamR * 1.05 * ringScale, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 光束邊緣高壓翡翠電弧邊界線
+            for (const side of [-1, 1]) {
+                ctx.globalAlpha = alpha * 0.78;
+                ctx.strokeStyle = '#86efac';
+                ctx.lineWidth = Math.max(2, 4 * unit);
+                ctx.beginPath();
+                const segs = 14;
+                for (let s = 0; s <= segs; s++) {
+                    const lx = (Math.min(len, 1100 * sx) * s) / segs;
+                    const jitter = Math.sin(s * 2.7 + fx.t * 42 + side) * 9 * unit;
+                    const ly = side * beamR * 0.92 + jitter;
+                    if (s === 0) ctx.moveTo(lx, ly);
+                    else ctx.lineTo(lx, ly);
+                }
+                ctx.stroke();
+            }
         }
         ctx.restore();
     }

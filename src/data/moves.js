@@ -492,7 +492,8 @@ export const SPECIAL_MOVESETS = {
     706: [ { name:'流星群', type:'龍', cat:'meteor', power:102, cd:3.8 }, { name:'濁流', type:'水', cat:'aoe', power:88, cd:3.1 }, { name:'污泥波', type:'毒', cat:'nova', power:90, cd:3.1 }, { name:'噴射火焰', type:'火', cat:'cone', power:84, cd:2.5 } ],
     716: [ SIGNATURE_MOVES[716], { name:'月亮之力', type:'妖精', cat:'nova', power:94, cd:3.0 }, { name:'魔法閃耀', type:'妖精', cat:'sweep', power:86, cd:3.1 }, { name:'真氣彈', type:'格鬥', cat:'ranged', power:92, cd:2.8 } ],
     717: [ SIGNATURE_MOVES[717], { name:'惡之波動', type:'惡', cat:'ranged', power:84, cd:2.1 }, { name:'大聲咆哮', type:'惡', cat:'cone', power:76, cd:2.5 }, { name:'突襲', type:'惡', cat:'teleport', power:82, cd:2.5 } ],
-    718: [ SIGNATURE_MOVES[718], { name:'千箭齊發', type:'地面', cat:'barrage', power:38, cd:2.1 }, { name:'地震', type:'地面', cat:'nova', power:94, cd:3.2 }, { name:'龍之舞', type:'龍', cat:'buff', power:0, cd:4.6 } ],
+    // 基格爾德 50% 型態：不含「核心懲罰者」（僅 100% 完全體與 Mega 型態可使用）
+    718: [ { name:'千箭齊發', type:'地面', cat:'barrage', power:40, cd:2.1 }, { name:'千波激盪', type:'地面', cat:'vortex', power:88, cd:3.4 }, { name:'大地神力', type:'地面', cat:'nova', power:92, cd:3.1 }, { name:'龍之舞', type:'龍', cat:'buff', power:0, cd:4.5 } ],
     719: [ SIGNATURE_MOVES[719], { name:'月亮之力', type:'妖精', cat:'nova', power:92, cd:3.0 }, { name:'大地之力', type:'地面', cat:'aoe', power:88, cd:3.1 }, { name:'冥想', type:'超能力', cat:'buff', power:0, cd:4.6 } ],
     720: [ SIGNATURE_MOVES[720], { name:'暗影球', type:'幽靈', cat:'homing', power:80, cd:2.4 }, { name:'精神強念', type:'超能力', cat:'vortex', power:86, cd:3.3 }, { name:'詭計', type:'惡', cat:'buff', power:0, cd:4.6 } ],
     721: [ SIGNATURE_MOVES[721], { name:'噴射火焰', type:'火', cat:'sweep', power:86, cd:3.1 }, { name:'大地之力', type:'地面', cat:'aoe', power:88, cd:3.1 }, { name:'污泥炸彈', type:'毒', cat:'ranged', power:82, cd:2.1 } ],
@@ -597,6 +598,19 @@ export const FORM_MOVESETS = {
     646: {
         white: [ SIGNATURE_MOVES[646], { name:'交錯火焰', type:'火', cat:'aoe', power:98, cd:3.4 }, { name:'龍之波動', type:'龍', cat:'beam', power:86, cd:3.0 }, { name:'流星群', type:'龍', cat:'meteor', power:102, cd:3.8 } ],
         black: [ SIGNATURE_MOVES[646], { name:'交錯閃電', type:'電', cat:'dash', power:96, cd:2.8 }, { name:'逆鱗', type:'龍', cat:'nova', power:94, cd:3.2 }, { name:'龍之舞', type:'龍', cat:'buff', power:0, cd:4.6 } ]
+    },
+    718: {
+        // 10% 型態：高速獵犬姿態（無核心懲罰者）
+        z10:  [ { name:'千箭齊發', type:'地面', cat:'barrage', power:40, cd:2.0 }, { name:'神速', type:'一般', cat:'teleport', power:82, cd:2.5 }, { name:'逆鱗', type:'龍', cat:'dash', power:90, cd:2.6 }, { name:'大地神力', type:'地面', cat:'nova', power:88, cd:3.0 } ],
+        // 100% 完全體：解鎖特招「核心懲罰者」（升空胸口刻畫 Z 字雷射）
+        z100: [ SIGNATURE_MOVES[718], { name:'千箭齊發', type:'地面', cat:'barrage', power:42, cd:2.0 }, { name:'千波激盪', type:'地面', cat:'vortex', power:92, cd:3.4 }, { name:'大地神力', type:'地面', cat:'nova', power:96, cd:3.1 } ],
+        // 超級基格爾德（Mega）：特招「核心懲罰者」覺醒為頭頂發射口蓄能的超大範圍直線毀滅光束！
+        mega: [
+            { name:'核心懲罰者', type:'龍', cat:'beam', power:132, cd:5.2, sigFx:'coreenforcer_mega', sigColor:'#4ade80' },
+            { name:'千箭齊發', type:'地面', cat:'barrage', power:44, cd:1.9 },
+            { name:'大地神力', type:'地面', cat:'meteor', power:100, cd:3.4 },
+            { name:'龍之波動', type:'龍', cat:'sweep', power:94, cd:3.0 }
+        ]
     },
     800: {
         dusk:  [ SIGNATURE_MOVES[800], { name:'流星閃衝', type:'鋼', cat:'dash', power:96, cd:2.8 }, { name:'地震', type:'地面', cat:'nova', power:94, cd:3.2 }, { name:'龍之舞', type:'龍', cat:'buff', power:0, cd:4.6 } ],

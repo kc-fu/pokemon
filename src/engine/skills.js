@@ -49,6 +49,9 @@ export function triggerMoveExecution(attacker, defender, moveIdx) {
     if (attacker.actionLock > 0) return;
     const mv = attacker.moves[moveIdx];
     if (!mv || mv.curCd > 0) return;
+    // 防護規則：基格爾德特招「核心懲罰者」只能在 100% 完全體或 Mega 型態使用
+    if (attacker.id === 718 && mv.sigFx === 'coreenforcer' && !attacker.zygardeTransformed && !attacker.megaActive) return;
+    if (attacker.id === 718 && mv.sigFx === 'coreenforcer_mega' && !attacker.megaActive) return;
 
     const cdMult = (defender && defender.ability === '壓迫感') ? 1.12 : 1.0;
     mv.curCd = mv.cd * cdMult;
@@ -567,8 +570,9 @@ export function executeLegendarySpecial(attacker, defender, mv) {
                         spawnBurstAt(px, py, '#86efac', 8, 190);
                     }
                 }
-                if (hitPolyline(defender, zPts, halfW)) {
-                    applyDamage(attacker, defender, mv, 1.08);
+                const liveTarget = attacker.isPlayer ? getEnemy() : getPlayer();
+                if (liveTarget && hitPolyline(liveTarget, zPts, halfW)) {
+                    applyDamage(attacker, liveTarget, mv, 1.08);
                 }
             }
         });
@@ -628,6 +632,179 @@ export function executeLegendarySpecial(attacker, defender, mv) {
                     attacker.z = 148 * (1 - p);
                     attacker.scale = 1.16 - 0.16 * p;
                     if (p >= 1) { attacker.z = 0; attacker.scale = 1; }
+                }
+            }
+        });
+        return;
+    }
+
+    // 1.5 超級基格爾德（Mega）【核心懲罰者】：從頭頂發射口凝聚毀滅能量 → 超大範圍貫穿全場直線滅世光束！
+    if (fx === 'coreenforcer_mega') {
+        const reach = 1150;
+        const beamWidth = 148;
+        const halfW = beamWidth * 0.5;
+        const originOffsetX = ux * 16;
+        const originOffsetY = -62;
+        const sx = attacker.x;
+        const sy = attacker.y;
+        const muzzleX = sx + originOffsetX;
+        const muzzleY = sy + originOffsetY;
+        const ex = muzzleX + ux * reach;
+        const ey = muzzleY + uy * reach;
+
+        attacker.actionLock = 1.98;
+        attacker.invulnTimer = 1.68;
+        attacker.facingX = ux >= 0 ? 1 : -1;
+        playSFX('megaResonate', '龍');
+        setBattleLog(`${attacker.displayName} 頭頂發射口凝聚毀滅級能量，準備轟出【核心懲罰者】！`);
+
+        // 頭頂發射口蓄能奇點特效（跟隨施法者頭頂）
+        battle.effects.push({
+            kind: 'megaCoreCharge',
+            owner: attacker,
+            offsetX: originOffsetX,
+            offsetY: originOffsetY,
+            angle,
+            t: 0,
+            dur: 1.08
+        });
+
+        const seq = {
+            attacker,
+            defender,
+            move: mv,
+            t: 0,
+            dur: 1.98,
+            firedLine: null,
+            secondHitDone: false,
+            recoilApplied: false,
+            update(s, dt) {
+                const t = s.t;
+                // 階段 1 (0~1.05s)：微幅浮空蓄力，周圍翡翠極光不斷匯聚進頭頂發射口
+                if (t < 1.05) {
+                    const p = t / 1.05;
+                    const ease = 1 - Math.pow(1 - p, 2.4);
+                    attacker.z = 26 * ease + Math.sin(t * 28) * 2.5 * p;
+                    attacker.scale = 1 + 0.12 * ease;
+                    const mx = attacker.x + originOffsetX;
+                    const my = attacker.y + originOffsetY - attacker.z * 0.45;
+                    if (Math.random() < 0.92) {
+                        const a = Math.random() * Math.PI * 2;
+                        const distR = 75 + Math.random() * 95 * (1 - p * 0.5);
+                        battle.effects.push({
+                            kind: 'spark',
+                            x: mx + Math.cos(a) * distR,
+                            y: my + Math.sin(a) * distR,
+                            vx: -Math.cos(a) * (210 + p * 180),
+                            vy: -Math.sin(a) * (210 + p * 180),
+                            color: Math.random() < 0.35 ? '#ecfeff' : (Math.random() < 0.5 ? '#4ade80' : '#22d3ee'),
+                            size: 3.5 + Math.random() * 3.5,
+                            t: 0,
+                            dur: 0.28
+                        });
+                    }
+                }
+                // 階段 2 (1.05~1.68s)：持續噴射貫穿全場的超大直線滅世光束＋後座力震動＋第二波爆發判定
+                else if (t < 1.68) {
+                    if (!s.recoilApplied) {
+                        s.recoilApplied = true;
+                        attacker.x = Math.max(FIGHTER_RADIUS, Math.min(ARENA_W - FIGHTER_RADIUS, attacker.x - ux * 18));
+                        attacker.y = Math.max(FIGHTER_RADIUS, Math.min(ARENA_H - FIGHTER_RADIUS, attacker.y - uy * 18));
+                    }
+                    attacker.z = 26 + Math.sin((t - 1.05) * 48) * 4;
+                    attacker.scale = 1.14;
+                    if (s.firedLine && !s.secondHitDone && t >= 1.32) {
+                        s.secondHitDone = true;
+                        const { x1, y1, x2, y2 } = s.firedLine;
+                        playSFX('laser', '龍');
+                        triggerArenaShake();
+                        for (let k = 1; k <= 6; k++) {
+                            const frac = k / 7;
+                            const px = x1 + (x2 - x1) * frac;
+                            const py = y1 + (y2 - y1) * frac;
+                            if (px >= -20 && px <= ARENA_W + 20 && py >= -20 && py <= ARENA_H + 20) {
+                                spawnRingBurst(px, py, k % 2 === 0 ? '#22d3ee' : '#4ade80', 92);
+                            }
+                        }
+                        const liveTarget = attacker.isPlayer ? getEnemy() : getPlayer();
+                        if (liveTarget && hitLine(liveTarget, x1, y1, x2, y2, halfW)) {
+                            applyDamage(attacker, liveTarget, mv, 0.44);
+                        }
+                    }
+                }
+                // 階段 3 (1.68~1.98s)：能量消散、平穩著陸
+                else {
+                    const p = Math.min(1, (t - 1.68) / 0.30);
+                    attacker.z = 26 * (1 - p);
+                    attacker.scale = 1.14 - 0.14 * p;
+                    if (p >= 1) {
+                        attacker.z = 0;
+                        attacker.scale = 1;
+                    }
+                }
+            }
+        };
+        battle.sequences.push(seq);
+
+        // 超大範圍直線前搖警示（followOwner: true，起點鎖定頭頂發射口，與實際判定 100% 同步）
+        spawnTelegraph({
+            owner: attacker,
+            followOwner: true,
+            originOffsetX,
+            originOffsetY,
+            offsetX: ux * reach,
+            offsetY: uy * reach,
+            shape: 'line',
+            x1: muzzleX,
+            y1: muzzleY,
+            x2: ex,
+            y2: ey,
+            width: beamWidth,
+            color: '#34d399',
+            dur: 1.05,
+            onFire: (tg) => {
+                const bx1 = tg.x1;
+                const by1 = tg.y1;
+                const bx2 = tg.x2;
+                const by2 = tg.y2;
+                seq.firedLine = { x1: bx1, y1: by1, x2: bx2, y2: by2 };
+
+                playSFX('megaBurst', '龍');
+                playSFX('beam', '龍');
+                playSFX('boom', '地面');
+                triggerArenaShake();
+
+                // 三層疊加超大貫穿直線光束（翡翠外環＋青光中層＋炙白高能核心）
+                spawnBeam(bx1, by1, bx2, by2, 154, '#10b981', 0.66, '#a7f3d0');
+                spawnBeam(bx1, by1, bx2, by2, 106, '#22d3ee', 0.60, '#ecfeff');
+                spawnBeam(bx1, by1, bx2, by2, 50, '#fef08a', 0.54, '#ffffff');
+
+                // 頭頂砲口耀斑與沿光束高速推進的能量衝擊環
+                battle.effects.push({
+                    kind: 'megaCoreBeam',
+                    x1: bx1,
+                    y1: by1,
+                    x2: bx2,
+                    y2: by2,
+                    width: beamWidth,
+                    angle,
+                    t: 0,
+                    dur: 0.68
+                });
+
+                // 沿光束軌道爆出密集翡翠極光粒子
+                for (let k = 0; k <= 8; k++) {
+                    const frac = k / 8;
+                    const px = bx1 + (bx2 - bx1) * frac;
+                    const py = by1 + (by2 - by1) * frac;
+                    if (px < -40 || px > ARENA_W + 40 || py < -40 || py > ARENA_H + 40) continue;
+                    spawnRingBurst(px, py, k % 2 === 0 ? '#4ade80' : '#38bdf8', 98);
+                    spawnBurstAt(px, py, '#bbf7d0', 10, 240);
+                }
+
+                const liveTarget = attacker.isPlayer ? getEnemy() : getPlayer();
+                if (liveTarget && hitLine(liveTarget, bx1, by1, bx2, by2, halfW)) {
+                    applyDamage(attacker, liveTarget, mv, 0.88);
                 }
             }
         });

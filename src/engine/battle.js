@@ -1,6 +1,7 @@
 import { getEffectiveness } from '../data/types.js';
 import { MEGA_OPTIONS } from '../data/forms.js';
-import { ensurePokemonDetail } from '../data/pokedex.js';
+import { POKEDEX_MAP, ensurePokemonDetail } from '../data/pokedex.js';
+import { buildMovesForPokemon } from '../data/moves.js';
 import { playSFX } from '../audio/sfx.js';
 import { reportError, showToast } from '../utils/uiHelpers.js';
 import { recordBattleResult } from '../utils/storage.js';
@@ -78,7 +79,12 @@ export function applyDamage(attacker, defender, move, dmgScale = 1) {
     return;
   }
 
-  const eff = getEffectiveness(move.type, defender.types);
+  let eff = getEffectiveness(move.type, defender.types);
+  // 超級基格爾德「核心懲罰者」頭頂滅世極光（對應 Z-A 歸無之光）：無視妖精屬性對龍的免疫，改以等倍貫穿
+  if (eff === 0 && move.sigFx === 'coreenforcer_mega') {
+    eff = 1;
+    spawnFloatingText(defender.x, defender.y - 28, '滅世極光・貫穿免疫!', '#86efac', 14);
+  }
   if (eff === 0) {
     spawnFloatingText(defender.x, defender.y, '沒有效果', '#94a3b8', 15);
     return;
@@ -195,19 +201,26 @@ export function applyDamage(attacker, defender, move, dmgScale = 1) {
     spawnFloatingText(attacker.x, attacker.y - 18, `吸取 +${heal}`, '#f43f5e', 14);
   }
 
-  // Zygarde Power Construct 100% Complete Form (do not override Mega Zygarde)
+  // Zygarde Power Construct 100% Complete Form (unlocks Core Enforcer & Mega Evolution; never overrides Mega Zygarde)
   if (defender.id === 718 && defender.ability === '群聚變形' && !defender.zygardeTransformed && !defender.megaActive && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) {
     defender.zygardeTransformed = true;
+    defender.formKey = 'z100';
+    defender.displayName = '基格爾德（100%）';
     defender.spriteId = 10120;
     const bonusHp = Math.round(defender.maxHp * 0.42);
     defender.maxHp += bonusHp;
     defender.hp = Math.min(defender.maxHp, defender.hp + bonusHp);
-    defender.baseAtk = Math.round(defender.baseAtk * 1.18);
-    defender.baseDef = Math.round(defender.baseDef * 1.24);
+    defender.baseAtk = Math.round(defender.baseAtk * 1.15);
+    defender.baseDef = Math.round(defender.baseDef * 1.18);
+    const zEntry = POKEDEX_MAP.get(718);
+    if (zEntry) {
+      defender.moves = buildMovesForPokemon(zEntry, defender.types, 'z100');
+    }
     refreshFighterSprites();
+    if (defender.isPlayer) uiHooks.renderMoveButtons();
     spawnRingBurst(defender.x, defender.y, '#4ade80', 110);
     spawnFloatingText(defender.x, defender.y - 38, '🧬 群聚變形 100% 完全體!', '#4ade80', 17);
-    setBattleLog('基格爾德發動了「群聚變形」，變身為 100% 完全體型態！');
+    setBattleLog('基格爾德發動「群聚變形」變身 100% 完全體！解鎖特招【核心懲罰者】與 Mega 進化！');
     playSFX('mega');
   }
 
@@ -265,6 +278,14 @@ export function performMegaEvolution(mon) {
   if (!battle.active || battle.cinematicLock || battle.paused) return;
   if (!mon || mon.hp <= 0 || mon.megaDone || !mon.selectedMegaId) return;
 
+  // 基格爾德專屬規則：僅在 100% 完全體型態才能進行 Mega 進化
+  if (mon.id === 718 && !mon.zygardeTransformed) {
+    if (mon.isPlayer) {
+      showToast('基格爾德必須先處於 100% 完全體型態才能進行 Mega 進化！', 2400);
+    }
+    return;
+  }
+
   // 規則：一場對局中每一方僅可使用一次 Mega 進化
   if (mon.isPlayer && battle.playerMegaUsed) {
     showToast('本場對局已使用過 Mega 進化（每方限用 1 次）！', 2000);
@@ -306,6 +327,14 @@ export function performMegaEvolution(mon) {
       mon.baseSpd = Math.round(mon.baseSpd * data.spd);
       mon.hp = Math.min(mon.maxHp, mon.hp + Math.round(mon.maxHp * 0.14));
       mon.invulnTimer = Math.max(mon.invulnTimer, 0.45);
+      // 超級基格爾德：Mega 後切換專屬 Mega 招式組（核心懲罰者覺醒為頭頂發射口超大直線光束！）
+      if (mon.id === 718) {
+        const zEntry = POKEDEX_MAP.get(718);
+        if (zEntry) {
+          mon.moves = buildMovesForPokemon(zEntry, mon.types, 'mega');
+        }
+        if (mon.isPlayer) uiHooks.renderMoveButtons();
+      }
       refreshFighterSprites();
       uiHooks.updateHUD();
     },
@@ -315,7 +344,11 @@ export function performMegaEvolution(mon) {
       spawnRingBurst(mon.x, mon.y, '#e879f9', 165);
       spawnRingBurst(mon.x, mon.y, '#facc15', 120);
       spawnFloatingText(mon.x, mon.y - 38, `🧬 ${data.label}!`, '#facc15', 20);
-      setBattleLog(`${mon.name} 超越了極限，Mega 進化成「${data.label}」！`);
+      if (mon.id === 718) {
+        setBattleLog('基格爾德超越了極限，Mega 進化成「超級基格爾德」！特招【核心懲罰者】覺醒為頭頂發射口超大直線光束！');
+      } else {
+        setBattleLog(`${mon.name} 超越了極限，Mega 進化成「${data.label}」！`);
+      }
       uiHooks.updateHUD();
       renderBattleCanvas();
     },
@@ -500,10 +533,10 @@ function stepBattle(dt) {
         tg.x = ox;
         tg.y = oy;
       } else if (tg.shape === 'line') {
-        tg.x1 = ox;
-        tg.y1 = oy;
-        const nx2 = ox + (tg.offsetX || 0);
-        const ny2 = oy + (tg.offsetY || 0);
+        tg.x1 = ox + (tg.originOffsetX || 0);
+        tg.y1 = oy + (tg.originOffsetY || 0);
+        const nx2 = tg.x1 + (tg.offsetX || 0);
+        const ny2 = tg.y1 + (tg.offsetY || 0);
         if (tg.clampEnd) {
           tg.x2 = Math.max(FIGHTER_RADIUS, Math.min(ARENA_W - FIGHTER_RADIUS, nx2));
           tg.y2 = Math.max(FIGHTER_RADIUS, Math.min(ARENA_H - FIGHTER_RADIUS, ny2));

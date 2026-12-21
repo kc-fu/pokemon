@@ -87,7 +87,7 @@ export const MEGA_OPTIONS = {
     689: [ { id:'mega',   label:'超級龜足巨鎧',   spriteId:10298, types:['岩石','格鬥'],  atk:1.34, def:1.18, spd:1.28, era:'za' } ],
     691: [ { id:'mega',   label:'超級毒藻龍',     spriteId:10299, types:['毒','龍'],      atk:1.36, def:1.28, spd:1.00, era:'za' } ],
     701: [ { id:'mega',   label:'超級摔角鷹人',   spriteId:10300, types:['格鬥','飛行'],  atk:1.46, def:1.38, spd:1.04, era:'za' } ],
-    718: [ { id:'mega',   label:'超級基格爾德',   spriteId:10301, types:['龍','地面'],    atk:1.42, def:1.20, spd:1.10, era:'za' } ],
+    718: [ { id:'mega',   label:'超級基格爾德',   spriteId:10301, types:['龍','地面'],    atk:1.36, def:1.06, spd:1.16, era:'za' } ],
     780: [ { id:'mega',   label:'超級老翁龍',     spriteId:10302, types:['一般','龍'],    atk:1.22, def:1.28, spd:1.00, era:'za' } ],
     870: [ { id:'mega',   label:'超級列陣兵',     spriteId:10303, types:['格鬥'],         atk:1.35, def:1.25, spd:1.32, era:'za' } ],
     // === 《寶可夢傳說 Z-A：超次元爆湧》DLC 新增 Mega 進化（含雙型態與變體）===
@@ -209,9 +209,9 @@ export const SPECIAL_FORMS = {
         { key:'female', label:'雌性型態', spriteId:10025 }
     ],
     718: [
-        { key:'base', label:'50% 型態' },
-        { key:'z10',  label:'10% 型態',   spriteId:10118, hp:0.86, atk:1.08, def:0.86, spd:1.26 },
-        { key:'z100', label:'100% 完全體', spriteId:10120, hp:1.38, atk:1.12, def:1.18, spd:0.96 }
+        { key:'base', label:'50% 型態（半血變100%）' },
+        { key:'z10',  label:'10% 型態（半血變100%）', spriteId:10118, hp:0.86, atk:1.08, def:0.86, spd:1.26 },
+        { key:'z100', label:'100% 完全體（解鎖核心懲罰者＆Mega）', spriteId:10120, hp:1.38, atk:1.15, def:1.18, spd:0.96 }
     ],
     720: [
         { key:'base',    label:'懲戒胡帕' },
@@ -260,9 +260,10 @@ export function getFormOptionsForDex(id) {
     }
     if (MEGA_OPTIONS[id]) {
         for (const m of MEGA_OPTIONS[id]) {
+            const note = id === 718 ? '（100%完全體啟動）' : '（戰時啟動）';
             opts.push({
                 key: m.id,
-                label: `🧬 ${m.label}（戰時啟動）`,
+                label: `🧬 ${m.label}${note}`,
                 isMega: true,
                 megaId: m.id
             });

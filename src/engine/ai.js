@@ -117,7 +117,7 @@ function computeMoveUtility(e, p, mv, dist, diff) {
   // Hard / Master AI respects immunity abilities & 0x type immunities
   const smartAwareness = diff.id !== 'normal';
   if (mv.cat !== 'buff') {
-    const eff = getEffectiveness(mv.type, p.types);
+    const eff = mv.sigFx === 'coreenforcer_mega' ? Math.max(1, getEffectiveness(mv.type, p.types)) : getEffectiveness(mv.type, p.types);
     if (smartAwareness && (eff === 0 || isMoveImmuneByAbility(mv.type, p))) {
       return -120;
     }
@@ -311,12 +311,13 @@ export function stepEnemyAI(e, p, dt, hooks) {
 
   if (e.actionLock > 0) return;
 
-  // 1. Check Mega Evolution trigger (once per side per match; works for lead AND bench Pokemon!)
+  // 1. Check Mega Evolution trigger (once per side per match; Zygarde must be in 100% Complete Forme!)
   if (
     !battle.enemyMegaUsed &&
     e.selectedMegaId &&
     !e.megaDone &&
     !battle.cinematicLock &&
+    (e.id !== 718 || e.zygardeTransformed) &&
     e.hp > 0 &&
     e.enterElapsed >= 2.2
   ) {

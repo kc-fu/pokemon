@@ -33,6 +33,10 @@ export function createFighter(pick, isPlayer) {
   let spdMult = 1;
   let selectedMegaId = null;
 
+  let displayName = entry.name;
+  let zygardeTransformed = false;
+  let initialMoveFormKey = chosenForm.key;
+
   if (chosenForm.isMega) {
     selectedMegaId = chosenForm.megaId;
     if (entry.id === 670) spriteId = 10061; // 永恆之花花葉蒂本體
@@ -40,6 +44,17 @@ export function createFighter(pick, isPlayer) {
     else if (entry.id === 801 && chosenForm.megaId === 'mega-original') spriteId = 10147;
     else if (entry.id === 978 && chosenForm.megaId === 'mega-droopy') spriteId = 10258;
     else if (entry.id === 978 && chosenForm.megaId === 'mega-stretchy') spriteId = 10259;
+    else if (entry.id === 718) {
+      // 基格爾德僅能於 100% 完全體型態進行 Mega 進化；選用 Mega 槽位時直接以 100% 完全體登場並保留戰時 Mega 進化
+      spriteId = 10120;
+      hpMult *= 1.38;
+      atkMult *= 1.15;
+      defMult *= 1.18;
+      spdMult *= 0.96;
+      zygardeTransformed = true;
+      displayName = '基格爾德（100%）';
+      initialMoveFormKey = 'z100';
+    }
   } else {
     if (chosenForm.spriteId) spriteId = chosenForm.spriteId;
     if (chosenForm.key !== 'base') {
@@ -49,6 +64,16 @@ export function createFighter(pick, isPlayer) {
       if (chosenForm.def) defMult *= chosenForm.def;
       if (chosenForm.hp) hpMult *= chosenForm.hp;
       if (chosenForm.spd) spdMult *= chosenForm.spd;
+    }
+    if (entry.id === 718) {
+      if (chosenForm.key === 'z100') {
+        zygardeTransformed = true;
+        displayName = '基格爾德（100%）';
+      } else if (chosenForm.key === 'z10') {
+        displayName = '基格爾德（10%）';
+      } else {
+        displayName = '基格爾德（50%）';
+      }
     }
   }
 
@@ -77,7 +102,7 @@ export function createFighter(pick, isPlayer) {
   const baseDef = Math.round(entry.def * defMult);
   const baseSpd = Math.round(entry.spd * spdMult);
   const ability = entry.ability || getDefaultAbilityByTypes(types, entry.id);
-  const moves = buildMovesForPokemon(entry, types, chosenForm.key);
+  const moves = buildMovesForPokemon(entry, types, initialMoveFormKey);
 
   // Determine preferred AI range archetype from move kit
   const closeCats = new Set(['melee', 'dash', 'leap', 'cone', 'nova']);
@@ -87,7 +112,7 @@ export function createFighter(pick, isPlayer) {
   return {
     id: entry.id,
     name: entry.name,
-    displayName: entry.name,
+    displayName,
     spriteId,
     cssFilter,
     types,
@@ -104,7 +129,7 @@ export function createFighter(pick, isPlayer) {
     megaDone: false,
     megaActive: false,
     formKey: chosenForm.key,
-    zygardeTransformed: chosenForm.key === 'z100',
+    zygardeTransformed,
     sitrusUsed: false,
     weaknessUsed: false,
     sashUsed: false,
