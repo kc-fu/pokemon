@@ -11,7 +11,7 @@
 - `src/main.js`：應用程式啟動與模組接線
 - `src/styles/main.css`：Tailwind v4、三端自適應樣式（`desktop` / `tablet` / `mobile-portrait` / `mobile-landscape`）、虛擬搖桿與 Mega 動畫樣式
 - `src/data/`：`types.js`、`abilities.js`、`items.js`、`forms.js`（Gen 1 至《寶可夢傳說 Z-A》全 87 隻／97 種 Mega，含 X/Y/Z 型態）、`pokedex.js`（171 隻離線精選 + PokéAPI 1,025 隻）、`moves.js`
-- `src/audio/sfx.js`：Tone.js 程式合成音效引擎（含 3 階段 Mega 過場音效，`maxPolyphony = 48`）
+- `src/audio/`：`sfx.js`（Tone.js 程式合成音效引擎，含 3 階段 Mega 過場音效，`maxPolyphony = 48`）、`bgm.js`（6 首情景獨立多軌合成 BGM：主畫面／選角／戰鬥／Mega 決戰／勝利／戰敗）
 - `src/engine/`：`state.js`、`geometry.js`、`fighter.js`、`ai.js`（純本地零 Token AI）、`skills.js`、`megaCutscene.js`、`renderer.js`、`battle.js`
 - `src/ui/`：`screens.js`、`controls.js`
 - `src/utils/`：`uiHelpers.js`、`storage.js`

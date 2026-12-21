@@ -1,6 +1,7 @@
 const TEAM_KEY = 'poke_arena_team_v2';
 const DIFF_KEY = 'poke_arena_diff_v2';
 const STATS_KEY = 'poke_arena_record_v2';
+const BGM_KEY = 'poke_arena_bgm_v1';
 
 export const DEFAULT_TEAM = [
   { id: 25, formKey: 'base', item: 'light-ball' },
@@ -76,4 +77,18 @@ export function recordBattleResult(won, difficulty) {
     localStorage.setItem(STATS_KEY, JSON.stringify(rec));
   } catch (_) {}
   return rec;
+}
+
+export function loadBgmEnabled() {
+  try {
+    const val = localStorage.getItem(BGM_KEY);
+    if (val === 'false' || val === '0') return false;
+  } catch (_) {}
+  return true;
+}
+
+export function saveBgmEnabled(enabled) {
+  try {
+    localStorage.setItem(BGM_KEY, enabled ? '1' : '0');
+  } catch (_) {}
 }

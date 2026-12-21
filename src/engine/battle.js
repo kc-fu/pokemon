@@ -3,6 +3,7 @@ import { MEGA_OPTIONS } from '../data/forms.js';
 import { POKEDEX_MAP, ensurePokemonDetail } from '../data/pokedex.js';
 import { buildMovesForPokemon } from '../data/moves.js';
 import { playSFX } from '../audio/sfx.js';
+import { setBgmTrack, setBgmDuck } from '../audio/bgm.js';
 import { reportError, showToast } from '../utils/uiHelpers.js';
 import { recordBattleResult } from '../utils/storage.js';
 import {
@@ -237,6 +238,14 @@ export function applyDamage(attacker, defender, move, dmgScale = 1) {
   uiHooks.updateHUD();
 }
 
+function syncBattleBgm() {
+  if (!battle.active) return;
+  const p = getPlayer();
+  const e = getEnemy();
+  const anyMega = !!(battle.cinematicLock || (p && p.megaActive) || (e && e.megaActive));
+  setBgmTrack(anyMega ? 'mega' : 'battle');
+}
+
 export function handleFaint(mon) {
   mon.z = 0; mon.rot = 0; mon.scale = 1; mon.alpha = 1; mon.actionLock = 0;
   battle.sequences = battle.sequences.filter((s) => s.attacker !== mon);
@@ -257,6 +266,7 @@ export function handleFaint(mon) {
       uiHooks.renderMoveButtons();
       applyOnEnterAbility(np, getEnemy());
       spawnRingBurst(np.x, np.y, '#38bdf8', 95);
+      syncBattleBgm();
     }
   } else {
     const nextIdx = battle.enemyTeam.findIndex((m) => m.hp > 0);
@@ -269,6 +279,7 @@ export function handleFaint(mon) {
       refreshFighterSprites();
       applyOnEnterAbility(ne, getPlayer());
       spawnRingBurst(ne.x, ne.y, '#fb7185', 95);
+      syncBattleBgm();
     }
   }
   uiHooks.updateHUD();
@@ -380,6 +391,7 @@ export function switchEnemyPokemon(idx) {
   spawnFloatingText(newE.x, newE.y - 30, '戰術輪轉!', '#fb7185', 15);
   setBattleLog(`對手收回了 ${oldE ? oldE.displayName : ''}，派出了 ${newE.displayName}！`);
   playSFX('teleport');
+  syncBattleBgm();
   uiHooks.updateHUD();
 }
 
@@ -418,6 +430,7 @@ export function switchPlayerPokemon(idx) {
   spawnRingBurst(newP.x, newP.y, '#38bdf8', 92);
   setBattleLog(`回來吧 ${oldP ? oldP.displayName : ''}！上吧，${newP.displayName}！`);
   playSFX('teleport');
+  syncBattleBgm();
 }
 
 export function triggerPlayerMove(idx) {
@@ -436,6 +449,7 @@ export function togglePause(forceState) {
   if (overlay) overlay.classList.toggle('hidden', !next);
   const btn = document.getElementById('btn-pause-toggle');
   if (btn) btn.textContent = next ? '▶️' : '⏸️';
+  setBgmDuck(next ? 0.32 : 1.0, 0.18);
   if (next) uiHooks.clearInputState();
   else {
     const active = document.activeElement;
@@ -453,12 +467,15 @@ export function finishBattle(playerWon) {
     battle.rafId = null;
   }
   uiHooks.clearInputState();
+  setBgmDuck(1.0, 0.15);
+  setBgmTrack(playerWon ? 'victory' : 'defeat', { restart: true, fadeInSec: 0.22 });
   const record = recordBattleResult(playerWon, battle.difficulty);
   uiHooks.finishBattleUI(playerWon, record);
 }
 
 export function stopBattle() {
   cancelMegaCutscene();
+  setBgmDuck(1.0, 0.15);
   battle.active = false;
   battle.paused = false;
   if (battle.rafId) {
@@ -836,6 +853,8 @@ export async function startBattle() {
   battle.active = true;
   battle.paused = false;
   battle.cinematicLock = false;
+  setBgmDuck(1.0, 0.15);
+  setBgmTrack('battle', { restart: true, fadeInSec: 0.25 });
   const pauseBtn = document.getElementById('btn-pause-toggle');
   if (pauseBtn) pauseBtn.textContent = '⏸️';
 

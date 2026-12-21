@@ -1,4 +1,5 @@
 import { ensureAudio, isSoundEnabled, setSoundEnabled } from '../audio/sfx.js';
+import { toggleBgmEnabled, syncBgmButtonsUI } from '../audio/bgm.js';
 import { MOVE_KEYS, SWITCH_KEYS, battle, getPlayer, isInputBlocked } from '../engine/state.js';
 import {
   startBattle,
@@ -292,6 +293,15 @@ export function bindEvents() {
     setSearchQuery('');
   });
   onClick('btn-load-more', () => loadMorePokedex());
+
+  // BGM Toggle buttons across Title, Team Select & Battle HUD (all synced & persisted)
+  document.querySelectorAll('[data-bgm-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      toggleBgmEnabled();
+      blurActiveElement();
+    });
+  });
+  syncBgmButtonsUI();
 
   // Battle Controls (blur after click so Space/Enter never accidentally re-triggers HUD buttons)
   onClick('btn-sound-toggle', () => {

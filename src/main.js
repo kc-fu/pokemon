@@ -1,5 +1,6 @@
 import './styles/main.css';
 import { fetchAllPokedex } from './data/pokedex.js';
+import { initBgmSystem, setBgmTrack } from './audio/bgm.js';
 import { bindGlobalErrorHandlers, reportError } from './utils/uiHelpers.js';
 import { registerBattleUIHooks } from './engine/battle.js';
 import {
@@ -38,6 +39,8 @@ function startApp() {
     });
 
     bindEvents();
+    initBgmSystem();
+    setBgmTrack('title');
     detectAndApplyDeviceLayout();
     initTitleParticles();
     renderDifficultySelector();

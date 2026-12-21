@@ -4,6 +4,7 @@ import { HELD_ITEMS, ITEM_MAP } from '../data/items.js';
 import { MEGA_OPTIONS, getFormOptionsForDex, getMegaSpeciesCount } from '../data/forms.js';
 import { CURATED, POKEDEX_LIST, POKEDEX_MAP, ensurePokemonDetail } from '../data/pokedex.js';
 import { playSFX } from '../audio/sfx.js';
+import { setBgmTrack } from '../audio/bgm.js';
 import { showToast, applySpriteWithFallback, formatMatchTime } from '../utils/uiHelpers.js';
 import { loadSavedTeam, saveTeam, saveDifficulty, loadBattleRecord } from '../utils/storage.js';
 import {
@@ -67,8 +68,12 @@ export function showScreen(screenId) {
     if (el) el.classList.toggle('hidden', id !== screenId);
   });
   if (screenId === 'title-screen') {
+    setBgmTrack('title');
     renderTitleShowcase();
     renderDifficultySelector();
+  }
+  if (screenId === 'team-select-screen') {
+    setBgmTrack('select');
   }
   if (screenId === 'battle-screen') {
     const active = document.activeElement;

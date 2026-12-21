@@ -1,5 +1,6 @@
 import { TYPE_COLORS } from '../data/types.js';
 import { playSFX } from '../audio/sfx.js';
+import { setBgmTrack, setBgmDuck } from '../audio/bgm.js';
 import { getArtworkUrl, applySpriteWithFallback } from '../utils/uiHelpers.js';
 import { battle } from './state.js';
 
@@ -22,6 +23,7 @@ export function cancelMegaCutscene() {
   }
   activeCutscene = null;
   battle.cinematicLock = false;
+  setBgmDuck(1.0, 0.25);
 }
 
 function buildStatBoostHtml(megaData) {
@@ -155,8 +157,10 @@ export function playMegaEvolutionCutscene({ mon, megaData, onMorph, onComplete }
   };
   activeCutscene = state;
 
-  // Phase 1 Audio immediately
+  // Phase 1 Audio immediately + switch to epic Mega BGM (ducked during resonance SFX, swells on reveal!)
   playSFX('megaStart', megaData.types[0]);
+  setBgmDuck(0.45, 0.18);
+  setBgmTrack('mega', { restart: true, fadeInSec: 0.30 });
 
   const drawFrame = (now) => {
     if (!activeCutscene) return;
@@ -184,11 +188,12 @@ export function playMegaEvolutionCutscene({ mon, megaData, onMorph, onComplete }
       playSFX('megaResonate', megaData.types[0]);
     }
 
-    // Trigger Phase 3 Morph + Burst Audio
+    // Trigger Phase 3 Morph + Burst Audio + swell Mega BGM to full power!
     if (t >= 1.56 && !state.morphed) {
       state.morphed = true;
       state.phase3Audio = true;
       playSFX('megaBurst', megaData.types[0]);
+      setBgmDuck(1.0, 0.35);
       if (onMorph) onMorph();
       // Convert particles to outward starburst
       for (const pt of particles) {
