@@ -3,3 +3,4 @@ dist/
 _inbox/
 .DS_Store
 *.log
+*.zip

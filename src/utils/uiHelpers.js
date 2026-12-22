@@ -5,6 +5,25 @@ let toastTimer = null;
 let spriteReqSeq = 0;
 const inFlightMosaicLoads = new Map();
 
+// 自動偵測是否附帶本機離線立繪包（./sprites/manifest.json），離線環境下優先載入本機立繪免網路！
+let localSpritesState = null; // null = checking, true = available, false = not present
+const localSpritesProbe = (typeof window !== 'undefined' && typeof fetch === 'function')
+  ? fetch('./sprites/manifest.json', { cache: 'no-store' })
+      .then((res) => {
+        localSpritesState = !!res.ok;
+        return localSpritesState;
+      })
+      .catch(() => {
+        localSpritesState = false;
+        return false;
+      })
+  : Promise.resolve(false);
+
+export function getLocalArtworkUrl(spriteId) {
+  const idNum = spriteId || 25;
+  return `./sprites/${idNum}.png`;
+}
+
 export function reportError(tag, msg) {
   console.error(`[${tag}]`, msg);
   const banner = document.getElementById('global-err-banner');
@@ -81,9 +100,19 @@ function loadCensoredImageUrl(url) {
 
 export function preloadCensoredSprite(spriteId) {
   const idNum = spriteId || 25;
-  loadCensoredImageUrl(getArtworkUrl(idNum)).catch(() => {
-    loadCensoredImageUrl(getHomeArtworkUrl(idNum)).catch(() => {});
-  });
+  const run = (hasLocal) => {
+    if (hasLocal) {
+      loadCensoredImageUrl(getLocalArtworkUrl(idNum)).catch(() => {
+        loadCensoredImageUrl(getArtworkUrl(idNum)).catch(() => {});
+      });
+    } else {
+      loadCensoredImageUrl(getArtworkUrl(idNum)).catch(() => {
+        loadCensoredImageUrl(getHomeArtworkUrl(idNum)).catch(() => {});
+      });
+    }
+  };
+  if (localSpritesState !== null) run(localSpritesState);
+  else localSpritesProbe.then(run);
 }
 
 export function applySpriteWithFallback(imgEl, spriteId, name, typeName, cssFilter = 'none', fallbackBaseId = null) {
@@ -92,17 +121,28 @@ export function applySpriteWithFallback(imgEl, spriteId, name, typeName, cssFilt
   const baseFilter = cssFilter && cssFilter !== 'none' ? cssFilter : '';
   imgEl.style.filter = baseFilter;
 
-  const candidates = [
-    { url: getArtworkUrl(idNum), isBaseFallback: false },
-    { url: getHomeArtworkUrl(idNum), isBaseFallback: false },
-    { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${idNum}.png`, isBaseFallback: false },
-  ];
-  if (fallbackBaseId && fallbackBaseId !== idNum) {
-    candidates.push({ url: getArtworkUrl(fallbackBaseId), isBaseFallback: true });
-  }
+  const buildCandidates = (hasLocal) => {
+    const list = [];
+    if (hasLocal) {
+      list.push({ url: getLocalArtworkUrl(idNum), isBaseFallback: false });
+      if (fallbackBaseId && fallbackBaseId !== idNum) {
+        list.push({ url: getLocalArtworkUrl(fallbackBaseId), isBaseFallback: true });
+      }
+    }
+    list.push(
+      { url: getArtworkUrl(idNum), isBaseFallback: false },
+      { url: getHomeArtworkUrl(idNum), isBaseFallback: false },
+      { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${idNum}.png`, isBaseFallback: false }
+    );
+    if (fallbackBaseId && fallbackBaseId !== idNum) {
+      list.push({ url: getArtworkUrl(fallbackBaseId), isBaseFallback: true });
+    }
+    return list;
+  };
 
   // Fast synchronous cache hit (0ms, zero flicker on re-render!)
-  for (const c of candidates) {
+  const quickCandidates = buildCandidates(localSpritesState !== false);
+  for (const c of quickCandidates) {
     const hit = getCachedMosaicUrl(c.url);
     if (hit) {
       imgEl.dataset.spriteReq = '';
@@ -117,27 +157,33 @@ export function applySpriteWithFallback(imgEl, spriteId, name, typeName, cssFilt
   const reqId = String(++spriteReqSeq);
   imgEl.dataset.spriteReq = reqId;
 
-  const tryStep = (idx) => {
+  const startLoad = (hasLocal) => {
     if (imgEl.dataset.spriteReq !== reqId) return;
-    if (idx >= candidates.length) {
-      imgEl.src = svgFallbackUri(name, typeName);
-      return;
-    }
-    const { url, isBaseFallback } = candidates[idx];
-    loadCensoredImageUrl(url)
-      .then((finalSrc) => {
-        if (imgEl.dataset.spriteReq !== reqId) return;
-        if (isBaseFallback && !baseFilter && idNum >= 10000) {
-          imgEl.style.filter = 'saturate(1.22) contrast(1.06) drop-shadow(0 0 12px rgba(232,121,249,0.75))';
-        }
-        imgEl.src = finalSrc;
-      })
-      .catch(() => {
-        tryStep(idx + 1);
-      });
+    const candidates = buildCandidates(hasLocal);
+    const tryStep = (idx) => {
+      if (imgEl.dataset.spriteReq !== reqId) return;
+      if (idx >= candidates.length) {
+        imgEl.src = svgFallbackUri(name, typeName);
+        return;
+      }
+      const { url, isBaseFallback } = candidates[idx];
+      loadCensoredImageUrl(url)
+        .then((finalSrc) => {
+          if (imgEl.dataset.spriteReq !== reqId) return;
+          if (isBaseFallback && !baseFilter && idNum >= 10000) {
+            imgEl.style.filter = 'saturate(1.22) contrast(1.06) drop-shadow(0 0 12px rgba(232,121,249,0.75))';
+          }
+          imgEl.src = finalSrc;
+        })
+        .catch(() => {
+          tryStep(idx + 1);
+        });
+    };
+    tryStep(0);
   };
 
-  tryStep(0);
+  if (localSpritesState !== null) startLoad(localSpritesState);
+  else localSpritesProbe.then(startLoad);
 }
 
 export function formatMatchTime(sec) {
