@@ -6,15 +6,20 @@ import { setBattleLog, spawnFloatingText, triggerArenaShake } from './renderer.j
 
 let applyDamageFn = null;
 let updateHUDFn = null;
-export function registerSkillCallbacks({ applyDamage, updateHUD }) {
+let adaptGodArceusOffenseFn = null;
+export function registerSkillCallbacks({ applyDamage, updateHUD, adaptGodArceusOffense }) {
   applyDamageFn = applyDamage;
   updateHUDFn = updateHUD;
+  if (adaptGodArceusOffense) adaptGodArceusOffenseFn = adaptGodArceusOffense;
 }
 function applyDamage(attacker, defender, move, dmgScale = 1) {
   if (applyDamageFn) applyDamageFn(attacker, defender, move, dmgScale);
 }
 function updateHUD() {
   if (updateHUDFn) updateHUDFn();
+}
+function adaptGodArceusOffense(attacker, defender) {
+  if (adaptGodArceusOffenseFn) adaptGodArceusOffenseFn(attacker, defender);
 }
 
 export function spawnRingBurst(x, y, color, maxR = 90) {
@@ -939,6 +944,12 @@ export function executeLegendarySpecial(attacker, defender, mv) {
 
     // 6. 阿爾宙斯【制裁光礫】：升空高處環繞聖光 → 7 道天降屬性流星柱前搖落下！
     if (fx === 'judgment') {
+        // 制裁光礫的屬性永遠跟隨阿爾宙斯本體屬性；若為神*阿爾宙斯，於施放與命中前調整為對敵方效果絕佳的屬性
+        if (attacker.isGodArceus) {
+            adaptGodArceusOffense(attacker, defender);
+        } else if (attacker.types && attacker.types[0]) {
+            mv.type = attacker.types[0];
+        }
         attacker.actionLock = 1.45;
         playSFX('charge', mv.type);
         battle.sequences.push({
@@ -957,10 +968,17 @@ export function executeLegendarySpecial(attacker, defender, mv) {
             spawnTelegraph({
                 owner: attacker, shape: 'circle', x: mx, y: my, r: 62, color: jColor, dur: 0.55 + i * 0.12,
                 onFire: () => {
+                    const liveDef = attacker.isPlayer ? getEnemy() : getPlayer();
+                    if (attacker.isGodArceus && liveDef && liveDef.hp > 0) {
+                        adaptGodArceusOffense(attacker, liveDef);
+                    } else if (attacker.types && attacker.types[0]) {
+                        mv.type = attacker.types[0];
+                    }
+                    const fireColor = TYPE_COLORS[mv.type] || jColor;
                     playSFX('laser', mv.type);
-                    spawnBeam(mx, 0, mx, my, 38, jColor, 0.28);
+                    spawnBeam(mx, 0, mx, my, 38, fireColor, 0.28);
                     spawnRingBurst(mx, my, '#ffffff', 72);
-                    if (hitCircle(defender, mx, my, 62)) applyDamage(attacker, defender, mv, 0.48);
+                    if (liveDef && hitCircle(liveDef, mx, my, 62)) applyDamage(attacker, liveDef, mv, 0.48);
                 }
             });
         }

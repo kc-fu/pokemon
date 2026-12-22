@@ -1,5 +1,236 @@
+import { TYPE_LIST, TYPE_COLORS } from '../data/types.js';
 import { ARENA_W, ARENA_H, FIGHTER_RADIUS, battle, getPlayer, getEnemy } from './state.js';
 import { applySpriteWithFallback } from '../utils/uiHelpers.js';
+
+let plateOverlayCanvas = null;
+
+function getPlateOverlayCanvas(stage, cw, ch, dpr) {
+  if (!plateOverlayCanvas || !plateOverlayCanvas.isConnected) {
+    plateOverlayCanvas = document.createElement('canvas');
+    plateOverlayCanvas.className = 'pointer-events-none absolute inset-0 w-full h-full block z-20';
+    stage.appendChild(plateOverlayCanvas);
+  }
+  const pw = Math.floor(cw * dpr);
+  const ph = Math.floor(ch * dpr);
+  if (plateOverlayCanvas.width !== pw || plateOverlayCanvas.height !== ph) {
+    plateOverlayCanvas.width = pw;
+    plateOverlayCanvas.height = ph;
+  }
+  const ctx = plateOverlayCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  return ctx;
+}
+
+function drawStonePlate(ctx, px, py, pw, ph, rot, fillColor, isActive, glowStrength, alpha) {
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(rot);
+  ctx.globalAlpha = alpha;
+
+  // 外圈發光光暈（靠近發光或當前屬性石板）
+  if (glowStrength > 0.02 || isActive) {
+    const r = Math.max(pw, ph) * (1.25 + glowStrength * 1.45);
+    const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, fillColor);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha * (isActive ? 0.45 : 0.2) + glowStrength * 0.85);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 八角切角石板本體
+  const hw = pw * 0.5;
+  const hh = ph * 0.5;
+  const c = Math.min(hw, hh) * 0.36;
+  ctx.beginPath();
+  ctx.moveTo(-hw + c, -hh);
+  ctx.lineTo(hw - c, -hh);
+  ctx.lineTo(hw, -hh + c);
+  ctx.lineTo(hw, hh - c);
+  ctx.lineTo(hw - c, hh);
+  ctx.lineTo(-hw + c, hh);
+  ctx.lineTo(-hw, hh - c);
+  ctx.lineTo(-hw, -hh + c);
+  ctx.closePath();
+
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.2, pw * (isActive || glowStrength > 0.1 ? 0.14 : 0.1));
+  ctx.strokeStyle = glowStrength > 0.15 ? '#ffffff' : (isActive ? '#fef08a' : '#f5d061');
+  ctx.stroke();
+
+  // 石板中央神紋高光
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, hw * 0.36, hh * 0.28, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 切換屬性靠近發光時的十字星芒
+  if (glowStrength > 0.12) {
+    const ray = Math.max(pw, ph) * (0.9 + glowStrength * 1.15);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, glowStrength * 0.95);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(1.5, pw * 0.14);
+    ctx.beginPath();
+    ctx.moveTo(-ray, 0); ctx.lineTo(ray, 0);
+    ctx.moveTo(0, -ray); ctx.lineTo(0, ray);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function renderGodArceusPlates(backCtx, frontCtx, mon, sx, sy) {
+  if (!mon || !mon.isGodArceus || mon.hp <= 0) return;
+  const unit = Math.min(sx, sy);
+  const cx = mon.x * sx;
+  const cy = (mon.y - (mon.z || 0) - 10) * sy;
+  const orbitRx = 74 * sx;
+  const orbitRy = 31 * sy;
+  const tilt = -0.18;
+  const cosT = Math.cos(tilt);
+  const sinT = Math.sin(tilt);
+  const baseAng = mon.plateOrbitAngle || 0;
+  const curType = mon.types && mon.types[0];
+  const anim = mon.plateAnim;
+
+  // 計算當前發光靠近進度（0 -> 1 靠近並停留發光 -> 0 平滑回軌）
+  let animType = null;
+  let approach = 0;
+  let pulseFlash = 0;
+  if (anim && anim.dur > 0) {
+    animType = anim.type;
+    const u = Math.max(0, Math.min(1, anim.t / anim.dur));
+    if (u < 0.24) {
+      const k = u / 0.24;
+      approach = 1 - Math.pow(1 - k, 3);
+    } else if (u < 0.66) {
+      approach = 1;
+    } else {
+      const k = (u - 0.66) / 0.34;
+      approach = Math.pow(1 - k, 2);
+    }
+    pulseFlash = Math.sin(u * Math.PI);
+  }
+
+  // 背後金色神環光暈
+  backCtx.save();
+  backCtx.translate(cx, cy);
+  backCtx.rotate(tilt);
+  const auraGrad = backCtx.createRadialGradient(0, 0, 12 * unit, 0, 0, 82 * unit);
+  auraGrad.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+  auraGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.10)');
+  auraGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+  backCtx.fillStyle = auraGrad;
+  backCtx.beginPath();
+  backCtx.arc(0, 0, 82 * unit, 0, Math.PI * 2);
+  backCtx.fill();
+
+  backCtx.strokeStyle = 'rgba(253, 224, 71, 0.42)';
+  backCtx.lineWidth = Math.max(1.2, 1.8 * unit);
+  backCtx.setLineDash([6 * unit, 5 * unit]);
+  backCtx.beginPath();
+  backCtx.ellipse(0, 0, orbitRx, orbitRy, 0, 0, Math.PI * 2);
+  backCtx.stroke();
+  backCtx.restore();
+
+  const total = TYPE_LIST.length;
+  const frontQueue = [];
+  let spotlightPlate = null;
+
+  for (let i = 0; i < total; i++) {
+    const tName = TYPE_LIST[i];
+    const col = TYPE_COLORS[tName] || '#fde047';
+    const ang = baseAng + (Math.PI * 2 * i) / total;
+    const lx = Math.cos(ang) * orbitRx;
+    const ly = Math.sin(ang) * orbitRy;
+    let px = cx + lx * cosT - ly * sinT;
+    let py = cy + lx * sinT + ly * cosT;
+    const depth = Math.sin(ang); // -1 (back) to +1 (front)
+    const isActive = tName === curType;
+    const isAnimating = tName === animType && approach > 0.01;
+
+    const baseScale = 0.78 + (depth + 1) * 0.18;
+    let pw = 11.5 * unit * baseScale;
+    let ph = 15.5 * unit * baseScale;
+    let rot = tilt + Math.cos(ang) * 0.22;
+    let alpha = (mon.alpha !== undefined ? mon.alpha : 1) * (0.68 + (depth + 1) * 0.16);
+
+    if (isAnimating) {
+      // 對應屬性石板脫離外環、向神*阿爾宙斯本體靠近並大放神光！
+      const targetX = cx + Math.cos(ang) * 20 * sx;
+      const targetY = cy - 10 * sy + Math.sin(ang) * 8 * sy;
+      px = px + (targetX - px) * approach;
+      py = py + (targetY - py) * approach;
+      const boost = 1 + approach * 0.78;
+      pw = 13 * unit * boost;
+      ph = 17.5 * unit * boost;
+      rot = rot * (1 - approach);
+      alpha = 1;
+      spotlightPlate = { px, py, pw, ph, rot, col, approach, pulseFlash };
+      continue;
+    }
+
+    if (isActive) {
+      pw *= 1.18;
+      ph *= 1.18;
+      alpha = 0.98;
+    }
+
+    if (depth < 0) {
+      drawStonePlate(backCtx, px, py, pw, ph, rot, col, isActive, isActive ? 0.22 : 0, alpha);
+    } else {
+      frontQueue.push({ depth, px, py, pw, ph, rot, col, isActive, alpha });
+    }
+  }
+
+  frontQueue.sort((a, b) => a.depth - b.depth);
+  for (const pl of frontQueue) {
+    drawStonePlate(frontCtx, pl.px, pl.py, pl.pw, pl.ph, pl.rot, pl.col, pl.isActive, pl.isActive ? 0.28 : 0, pl.alpha);
+  }
+
+  // 最後繪製靠近本體發光的石板＋能量共鳴光束與擴散光環（確保在最前方清晰可見）
+  if (spotlightPlate) {
+    const sp = spotlightPlate;
+    frontCtx.save();
+    // 石板與阿爾宙斯核心間的共鳴光束
+    frontCtx.strokeStyle = sp.col;
+    frontCtx.globalAlpha = 0.75 * sp.approach;
+    frontCtx.lineWidth = Math.max(2, 4.5 * unit * sp.approach);
+    frontCtx.beginPath();
+    frontCtx.moveTo(cx, cy);
+    frontCtx.lineTo(sp.px, sp.py);
+    frontCtx.stroke();
+
+    frontCtx.strokeStyle = '#ffffff';
+    frontCtx.globalAlpha = 0.85 * sp.approach;
+    frontCtx.lineWidth = Math.max(1, 2 * unit * sp.approach);
+    frontCtx.beginPath();
+    frontCtx.moveTo(cx, cy);
+    frontCtx.lineTo(sp.px, sp.py);
+    frontCtx.stroke();
+
+    // 石板發光擴散環
+    const ringR = (14 + (1 - sp.pulseFlash) * 26 + sp.approach * 16) * unit;
+    frontCtx.strokeStyle = sp.col;
+    frontCtx.globalAlpha = 0.8 * sp.pulseFlash;
+    frontCtx.lineWidth = Math.max(1.8, 3 * unit);
+    frontCtx.beginPath();
+    frontCtx.arc(sp.px, sp.py, ringR, 0, Math.PI * 2);
+    frontCtx.stroke();
+    frontCtx.restore();
+
+    drawStonePlate(frontCtx, sp.px, sp.py, sp.pw, sp.ph, sp.rot, sp.col, true, 0.55 + sp.pulseFlash * 0.65, 1);
+  }
+}
 
 export function fitArenaStage() {
   const wrap = document.getElementById('arena-wrap');
@@ -698,6 +929,18 @@ export function renderBattleCanvas() {
         ctx.ellipse(mon.x * sx, (mon.y + 18) * sy, 38 * sx * zRatio, 14 * sy * zRatio, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+    }
+
+    // 7. 神*阿爾宙斯 18 屬性石板環繞（背後層繪製於 battle-canvas，前景與發光靠近層繪製於上層 overlay）
+    const hasGodArceus = (p && p.isGodArceus && p.hp > 0) || (e && e.isGodArceus && e.hp > 0);
+    if (hasGodArceus) {
+        const frontCtx = getPlateOverlayCanvas(stage, cw, ch, dpr);
+        if (p && p.isGodArceus && p.hp > 0) renderGodArceusPlates(ctx, frontCtx, p, sx, sy);
+        if (e && e.isGodArceus && e.hp > 0) renderGodArceusPlates(ctx, frontCtx, e, sx, sy);
+    } else if (plateOverlayCanvas && plateOverlayCanvas.isConnected) {
+        const fctx = plateOverlayCanvas.getContext('2d');
+        fctx.setTransform(1, 0, 0, 1, 0, 0);
+        fctx.clearRect(0, 0, plateOverlayCanvas.width, plateOverlayCanvas.height);
     }
 
     ctx.restore();

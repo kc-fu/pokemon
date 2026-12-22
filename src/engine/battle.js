@@ -1,5 +1,5 @@
-import { getEffectiveness } from '../data/types.js';
-import { MEGA_OPTIONS } from '../data/forms.js';
+import { TYPE_LIST, TYPE_COLORS, getEffectiveness } from '../data/types.js';
+import { MEGA_OPTIONS, ARCEUS_FILTERS } from '../data/forms.js';
 import { POKEDEX_MAP, ensurePokemonDetail } from '../data/pokedex.js';
 import { buildMovesForPokemon } from '../data/moves.js';
 import { playSFX } from '../audio/sfx.js';
@@ -53,10 +53,160 @@ export function registerBattleUIHooks(hooks) {
 registerSkillCallbacks({
   applyDamage: (...args) => applyDamage(...args),
   updateHUD: () => uiHooks.updateHUD(),
+  adaptGodArceusOffense: (attacker, defender) => adaptGodArceusForOffense(attacker, defender),
 });
+
+function pickBestDefensiveType(atkType, currentType) {
+  let minEff = Infinity;
+  const best = [];
+  for (const t of TYPE_LIST) {
+    const eff = getEffectiveness(atkType, [t]);
+    if (eff < minEff) {
+      minEff = eff;
+      best.length = 0;
+      best.push(t);
+    } else if (eff === minEff) {
+      best.push(t);
+    }
+  }
+  if (best.includes(currentType)) return currentType;
+  return best[0] || currentType || '一般';
+}
+
+function pickBestOffensiveType(defender, currentType) {
+  let maxEff = -1;
+  const best = [];
+  const defTypes = defender ? defender.types : [];
+  const defAbility = defender ? defender.ability : '';
+  for (const t of TYPE_LIST) {
+    let eff = getEffectiveness(t, defTypes);
+    if (t === '地面' && defAbility === '飄浮') eff = 0;
+    else if (t === '水' && defAbility === '儲水') eff = 0;
+    else if (t === '火' && defAbility === '引火') eff = 0;
+    else if (t === '電' && defAbility === '避雷針') eff = 0;
+    if (eff > maxEff) {
+      maxEff = eff;
+      best.length = 0;
+      best.push(t);
+    } else if (eff === maxEff) {
+      best.push(t);
+    }
+  }
+  if (best.includes(currentType)) return currentType;
+  return best[0] || currentType || '一般';
+}
+
+function switchGodArceusType(mon, newType, reasonLabel = '') {
+  if (!mon || !mon.isGodArceus || !newType) return;
+  const changed = mon.types[0] !== newType;
+  mon.types = [newType];
+  mon.cssFilter = ARCEUS_FILTERS[newType] || 'none';
+  for (const mv of mon.moves) {
+    if (mv.sigFx === 'judgment' || mv.name === '制裁光礫') {
+      mv.type = newType;
+      mv.sigColor = TYPE_COLORS[newType] || '#facc15';
+    }
+  }
+  // 每次切換屬性皆觸發對應屬性石板靠近發光小動作
+  mon.plateAnim = {
+    type: newType,
+    t: 0,
+    dur: 0.72,
+  };
+  if (changed) {
+    const col = TYPE_COLORS[newType] || '#fde047';
+    spawnRingBurst(mon.x, mon.y, col, 64);
+    spawnBurstAt(mon.x, mon.y, col, 10, 140);
+    if (reasonLabel) {
+      spawnFloatingText(mon.x, mon.y - 36, `${newType}石板・${reasonLabel}`, col, 14);
+    }
+    refreshFighterSprites();
+    if (mon.isPlayer) uiHooks.renderMoveButtons();
+    uiHooks.updateHUD();
+  }
+}
+
+function adaptGodArceusForOffense(attacker, defender) {
+  if (!attacker || !attacker.isGodArceus || !defender) return;
+  const bestOff = pickBestOffensiveType(defender, attacker.types[0]);
+  switchGodArceusType(attacker, bestOff, '制裁');
+}
+
+function summonGodArceus() {
+  const prev = getPlayer();
+  if (!prev || !battle.active) return;
+
+  const god = createFighter({ id: 493, formKey: 'base', item: '' }, true);
+  god.isGodArceus = true;
+  god.name = '神*阿爾宙斯';
+  god.displayName = '神*阿爾宙斯';
+  god.ability = '創世多屬性';
+  god.types = ['一般'];
+  god.baseTypes = ['一般'];
+  god.cssFilter = ARCEUS_FILTERS['一般'] || 'none';
+  god.plateOrbitAngle = 0;
+  god.plateAnim = { type: '一般', t: 0, dur: 0.85 };
+  god.godRegenAccum = 0;
+  god.godRegenTick = 0;
+  god.x = prev.x;
+  god.y = prev.y;
+  god.facingX = prev.facingX || 1;
+  god.facingY = prev.facingY || 0;
+  god.invulnTimer = 0.9;
+  god.enterElapsed = 0;
+
+  for (const mv of god.moves) {
+    if (mv.sigFx === 'judgment' || mv.name === '制裁光礫') {
+      mv.type = god.types[0];
+      mv.sigColor = TYPE_COLORS[god.types[0]] || '#facc15';
+    }
+  }
+
+  // 清除舊精靈殘留的前搖與動作序列
+  battle.telegraphs = battle.telegraphs.filter((tg) => tg && tg.owner !== prev);
+  battle.sequences = battle.sequences.filter((s) => s && s.attacker !== prev);
+
+  battle.playerTeam[battle.pIdx] = god;
+
+  // 18 屬性石板全色光輝降臨特效
+  playSFX('mega');
+  triggerArenaShake();
+  spawnRingBurst(god.x, god.y, '#fde047', 135);
+  spawnRingBurst(god.x, god.y, '#ffffff', 95);
+  for (let i = 0; i < TYPE_LIST.length; i++) {
+    const ang = (Math.PI * 2 * i) / TYPE_LIST.length;
+    const col = TYPE_COLORS[TYPE_LIST[i]] || '#fde047';
+    battle.effects.push({
+      kind: 'spark',
+      x: god.x + Math.cos(ang) * 24,
+      y: god.y + Math.sin(ang) * 16,
+      vx: Math.cos(ang) * 185,
+      vy: Math.sin(ang) * 145,
+      color: col,
+      size: 5.5,
+      t: 0,
+      dur: 0.55,
+    });
+  }
+  spawnFloatingText(god.x, god.y - 36, '✦ 神*阿爾宙斯 降臨! ✦', '#fde047', 22);
+  setBattleLog('✦ 十八屬性石板共鳴！神*阿爾宙斯 降臨戰場！');
+
+  refreshFighterSprites();
+  uiHooks.renderMoveButtons();
+  uiHooks.updateHUD();
+}
 
 export function applyDamage(attacker, defender, move, dmgScale = 1) {
   if (!attacker || !defender || defender.hp <= 0) return;
+
+  // 神*阿爾宙斯：施放制裁光礫命中前確保為效果絕佳屬性；受擊時立即切換成最抗衡屬性
+  if (attacker.isGodArceus && move && (move.sigFx === 'judgment' || move.name === '制裁光礫')) {
+    adaptGodArceusForOffense(attacker, defender);
+  }
+  if (defender.isGodArceus && move && move.type) {
+    const bestDef = pickBestDefensiveType(move.type, defender.types[0]);
+    switchGodArceusType(defender, bestDef, '神禦');
+  }
 
   if (move.type === '地面' && defender.ability === '飄浮') {
     spawnFloatingText(defender.x, defender.y, '飄浮：無效!', '#93c5fd', 15);
@@ -478,6 +628,8 @@ export function stopBattle() {
   setBgmDuck(1.0, 0.15);
   battle.active = false;
   battle.paused = false;
+  battle.secretHoldG = 0;
+  battle.godArceusSummoned = false;
   if (battle.rafId) {
     cancelAnimationFrame(battle.rafId);
     battle.rafId = null;
@@ -501,6 +653,19 @@ function stepBattle(dt) {
   if (battle.stats) battle.stats.elapsed += dt;
   p.enterElapsed = (p.enterElapsed || 0) + dt;
 
+  // 隱藏彩蛋：對局中長按 G 鍵 3 秒召喚神*阿爾宙斯
+  if (battle.keys['g'] && !battle.godArceusSummoned && p.hp > 0) {
+    battle.secretHoldG = (battle.secretHoldG || 0) + dt;
+    if (battle.secretHoldG >= 3.0) {
+      battle.secretHoldG = 0;
+      battle.godArceusSummoned = true;
+      summonGodArceus();
+      return;
+    }
+  } else if (!battle.keys['g']) {
+    battle.secretHoldG = 0;
+  }
+
   // Cooldowns & status timers
   for (const m of [p, e]) {
     for (const mv of m.moves) mv.curCd = Math.max(0, mv.curCd - dt);
@@ -508,6 +673,32 @@ function stepBattle(dt) {
     m.invulnTimer = Math.max(0, m.invulnTimer - dt);
     m.actionLock = Math.max(0, m.actionLock - dt);
     m.slowTimer = Math.max(0, m.slowTimer - dt);
+
+    if (m.isGodArceus && m.hp > 0) {
+      m.plateOrbitAngle = (m.plateOrbitAngle || 0) + dt * 1.15;
+      if (m.plateAnim) {
+        m.plateAnim.t += dt;
+        if (m.plateAnim.t >= m.plateAnim.dur) m.plateAnim = null;
+      }
+      // 每秒回復最大生命值的 5%
+      if (m.hp < m.maxHp) {
+        const healDelta = m.maxHp * 0.05 * dt;
+        m.hp = Math.min(m.maxHp, m.hp + healDelta);
+        m.godRegenAccum = (m.godRegenAccum || 0) + healDelta;
+        m.godRegenTick = (m.godRegenTick || 0) + dt;
+        if (m.godRegenTick >= 1.0) {
+          const shown = Math.round(m.godRegenAccum);
+          m.godRegenTick -= 1.0;
+          m.godRegenAccum = 0;
+          if (shown > 0) {
+            spawnFloatingText(m.x, m.y - 24, `+${shown}`, '#fde047', 13);
+          }
+        }
+      } else {
+        m.godRegenTick = 0;
+        m.godRegenAccum = 0;
+      }
+    }
 
     if (m.ability === '加速') {
       m.speedBoostTimer += dt;
@@ -623,6 +814,7 @@ function stepBattle(dt) {
         const nx = ix / len;
         const ny = iy / len;
         let spd = (252 + p.baseSpd * 0.92) * stageMult(p.stages.spd);
+        if (p.isGodArceus) spd *= 2.0;
         if (p.item === 'heavy-duty-boots') spd *= 1.14;
         if (p.slowTimer > 0) spd *= 0.65;
         p.x += nx * mag * spd * dt;
@@ -842,6 +1034,8 @@ export async function startBattle() {
   battle.eIdx = 0;
   battle.playerMegaUsed = false;
   battle.enemyMegaUsed = false;
+  battle.secretHoldG = 0;
+  battle.godArceusSummoned = false;
   battle.enemySwitchCd = 3.0;
   battle.projectiles = [];
   battle.effects = [];

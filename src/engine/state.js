@@ -94,6 +94,8 @@ export const battle = {
   touchDirs: { w: false, a: false, s: false, d: false },
   joystick: { active: false, pointerId: null, dx: 0, dy: 0 },
   enemySwitchCd: 3.0,
+  secretHoldG: 0,
+  godArceusSummoned: false,
   rafId: null,
   lastTime: 0,
   shakeTimer: 0,

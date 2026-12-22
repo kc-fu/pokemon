@@ -34,6 +34,7 @@ const CODE_TO_KEY = {
   KeyL: 'l',
   KeyM: 'm',
   KeyP: 'p',
+  KeyG: 'g',
   Digit8: '8',
   Digit9: '9',
   Digit0: '0',
@@ -60,6 +61,7 @@ const ZHUYIN_KEY_MAP = {
   'ㄠ': 'l',
   'ㄩ': 'm',
   'ㄣ': 'p',
+  'ㄕ': 'g',
   'ㄚ': '8',
   'ㄞ': '9',
   'ㄢ': '0',
@@ -76,6 +78,7 @@ const KEYCODE_TO_KEY = {
   76: 'l',
   77: 'm',
   80: 'p',
+  71: 'g',
   56: '8',
   57: '9',
   48: '0',
@@ -187,6 +190,7 @@ export function resetJoystickVisual() {
 
 export function clearInputState() {
   battle.keys = {};
+  battle.secretHoldG = 0;
   battle.touchDirs = { w: false, a: false, s: false, d: false };
   document.querySelectorAll('.dpad-btn').forEach((btn) => btn.classList.remove('keycap-active'));
   resetJoystickVisual();
