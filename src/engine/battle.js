@@ -653,10 +653,10 @@ function stepBattle(dt) {
   if (battle.stats) battle.stats.elapsed += dt;
   p.enterElapsed = (p.enterElapsed || 0) + dt;
 
-  // 隱藏彩蛋：對局中長按 G 鍵 3 秒召喚神*阿爾宙斯
+  // 隱藏彩蛋：對局中長按 G 鍵 1.5 秒召喚神*阿爾宙斯
   if (battle.keys['g'] && !battle.godArceusSummoned && p.hp > 0) {
     battle.secretHoldG = (battle.secretHoldG || 0) + dt;
-    if (battle.secretHoldG >= 3.0) {
+    if (battle.secretHoldG >= 1.5) {
       battle.secretHoldG = 0;
       battle.godArceusSummoned = true;
       summonGodArceus();

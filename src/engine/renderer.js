@@ -22,21 +22,58 @@ function getPlateOverlayCanvas(stage, cw, ch, dpr) {
   return ctx;
 }
 
-function drawStonePlate(ctx, px, py, pw, ph, rot, fillColor, isActive, glowStrength, alpha) {
+// 參考《寶可夢傳說 阿爾宙斯》18 種屬性石板礦石配色（亮面、主色、陰影、刻紋光）
+const LEGENDS_PLATE_PALETTE = {
+  '火':     { hi: '#fda4af', mid: '#dc2626', lo: '#7f1d1d', rune: '#fef08a' },
+  '水':     { hi: '#93c5fd', mid: '#2563eb', lo: '#1e3a8a', rune: '#e0f2fe' },
+  '草':     { hi: '#86efac', mid: '#16a34a', lo: '#14532d', rune: '#fef9c3' },
+  '電':     { hi: '#fef08a', mid: '#eab308', lo: '#854d0e', rune: '#ffffff' },
+  '冰':     { hi: '#a5f3fc', mid: '#06b6d4', lo: '#155e75', rune: '#ffffff' },
+  '格鬥':   { hi: '#fdba74', mid: '#c2410c', lo: '#7c2d12', rune: '#fef08a' },
+  '毒':     { hi: '#d8b4fe', mid: '#9333ea', lo: '#581c87', rune: '#f5d0fe' },
+  '地面':   { hi: '#fcd34d', mid: '#b45309', lo: '#78350f', rune: '#fef3c7' },
+  '飛行':   { hi: '#c7d2fe', mid: '#6366f1', lo: '#312e81', rune: '#eef2ff' },
+  '超能力': { hi: '#fbcfe8', mid: '#ec4899', lo: '#831843', rune: '#ffffff' },
+  '蟲':     { hi: '#bef264', mid: '#65a30d', lo: '#365314', rune: '#fef9c3' },
+  '岩石':   { hi: '#d6d3d1', mid: '#8c7a6b', lo: '#44403c', rune: '#fef3c7' },
+  '幽靈':   { hi: '#c4b5fd', mid: '#5b21b6', lo: '#2e1065', rune: '#e9d5ff' },
+  '龍':     { hi: '#a5b4fc', mid: '#4338ca', lo: '#1e1b4b', rune: '#fde68a' },
+  '惡':     { hi: '#94a3b8', mid: '#334155', lo: '#0f172a', rune: '#e2e8f0' },
+  '鋼':     { hi: '#e2e8f0', mid: '#94a3b8', lo: '#475569', rune: '#ffffff' },
+  '妖精':   { hi: '#fbcfe8', mid: '#f472b6', lo: '#9d174d', rune: '#ffffff' },
+  '一般':   { hi: '#ffffff', mid: '#e2e8f0', lo: '#94a3b8', rune: '#fde047' }, // 空白石板（白玉金紋）
+};
+
+function tracePlatePath(ctx, hw, hh, notch) {
+  ctx.beginPath();
+  ctx.moveTo(-hw + notch, -hh);
+  ctx.lineTo(hw - notch, -hh);
+  ctx.lineTo(hw, -hh + notch);
+  ctx.lineTo(hw, hh - notch);
+  ctx.lineTo(hw - notch, hh);
+  ctx.lineTo(-hw + notch, hh);
+  ctx.lineTo(-hw, hh - notch);
+  ctx.lineTo(-hw, -hh + notch);
+  ctx.closePath();
+}
+
+function drawStonePlate(ctx, px, py, pw, ph, rot, typeName, isActive, glowStrength, alpha) {
+  const pal = LEGENDS_PLATE_PALETTE[typeName] || LEGENDS_PLATE_PALETTE['一般'];
+  const fillColor = TYPE_COLORS[typeName] || pal.mid;
   ctx.save();
   ctx.translate(px, py);
   ctx.rotate(rot);
   ctx.globalAlpha = alpha;
 
-  // 外圈發光光暈（靠近發光或當前屬性石板）
+  // 1. 外圈神光光暈（靠近發光或當前啟用石板）
   if (glowStrength > 0.02 || isActive) {
-    const r = Math.max(pw, ph) * (1.25 + glowStrength * 1.45);
-    const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+    const r = Math.max(pw, ph) * (1.15 + glowStrength * 1.35);
+    const g = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.35, fillColor);
+    g.addColorStop(0.32, fillColor);
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.save();
-    ctx.globalAlpha = Math.min(1, alpha * (isActive ? 0.45 : 0.2) + glowStrength * 0.85);
+    ctx.globalAlpha = Math.min(1, alpha * (isActive ? 0.42 : 0.18) + glowStrength * 0.85);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -44,40 +81,97 @@ function drawStonePlate(ctx, px, py, pw, ph, rot, fillColor, isActive, glowStren
     ctx.restore();
   }
 
-  // 八角切角石板本體
   const hw = pw * 0.5;
   const hh = ph * 0.5;
-  const c = Math.min(hw, hh) * 0.36;
-  ctx.beginPath();
-  ctx.moveTo(-hw + c, -hh);
-  ctx.lineTo(hw - c, -hh);
-  ctx.lineTo(hw, -hh + c);
-  ctx.lineTo(hw, hh - c);
-  ctx.lineTo(hw - c, hh);
-  ctx.lineTo(-hw + c, hh);
-  ctx.lineTo(-hw, hh - c);
-  ctx.lineTo(-hw, -hh + c);
-  ctx.closePath();
+  const notch = Math.min(hw, hh) * 0.22; // 《阿爾宙斯》石板特有的微切角長方石碑輪廓
+  const depthX = Math.max(1.2, pw * 0.14);
+  const depthY = Math.max(1.2, ph * 0.09);
 
-  ctx.fillStyle = fillColor;
+  // 2. 3D 厚實石碑側邊厚度（右下立體擠出陰影）
+  ctx.save();
+  ctx.translate(depthX, depthY);
+  tracePlatePath(ctx, hw, hh, notch);
+  ctx.fillStyle = pal.lo;
   ctx.fill();
-  ctx.lineWidth = Math.max(1.2, pw * (isActive || glowStrength > 0.1 ? 0.14 : 0.1));
-  ctx.strokeStyle = glowStrength > 0.15 ? '#ffffff' : (isActive ? '#fef08a' : '#f5d061');
+  ctx.lineWidth = Math.max(0.8, pw * 0.06);
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. 石板正面立體礦石漸層本體
+  tracePlatePath(ctx, hw, hh, notch);
+  const slabGrad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+  slabGrad.addColorStop(0, pal.hi);
+  slabGrad.addColorStop(0.38, pal.mid);
+  slabGrad.addColorStop(1, pal.lo);
+  ctx.fillStyle = slabGrad;
+  ctx.fill();
+
+  // 石板外斜切高光邊框（發光時轉為純白金輝）
+  ctx.lineWidth = Math.max(1.0, pw * (isActive || glowStrength > 0.12 ? 0.11 : 0.08));
+  ctx.strokeStyle = glowStrength > 0.15 ? '#ffffff' : (isActive ? '#fef08a' : 'rgba(255, 248, 220, 0.75)');
   ctx.stroke();
 
-  // 石板中央神紋高光
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, hw * 0.36, hh * 0.28, 0, 0, Math.PI * 2);
+  // 4. 內部鑿刻凹槽框（《寶可夢傳說 阿爾宙斯》石板經典雙層石框）
+  const ihw = hw * 0.72;
+  const ihh = hh * 0.78;
+  const inotch = notch * 0.65;
+  tracePlatePath(ctx, ihw, ihh, inotch);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
   ctx.fill();
+  ctx.lineWidth = Math.max(0.75, pw * 0.055);
+  ctx.strokeStyle = glowStrength > 0.12 ? 'rgba(255,255,255,0.85)' : 'rgba(15, 23, 42, 0.48)';
+  ctx.stroke();
 
-  // 切換屬性靠近發光時的十字星芒
+  // 5. 石板中央洗翠古代碑文與阿爾宙斯聖輪刻紋
+  const runeAlpha = Math.min(1, 0.58 + (isActive ? 0.25 : 0) + glowStrength * 0.45);
+  ctx.save();
+  ctx.globalAlpha = alpha * runeAlpha;
+  ctx.strokeStyle = glowStrength > 0.18 ? '#ffffff' : pal.rune;
+  ctx.fillStyle = glowStrength > 0.18 ? '#ffffff' : pal.rune;
+  ctx.lineWidth = Math.max(0.85, pw * 0.075);
+  ctx.lineCap = 'round';
+
+  // 上方古碑文橫刻線
+  ctx.beginPath();
+  ctx.moveTo(-ihw * 0.58, -ihh * 0.56);
+  ctx.lineTo(ihw * 0.58, -ihh * 0.56);
+  ctx.stroke();
+
+  // 中央菱形＋十字聖輪印記
+  const dr = Math.min(ihw * 0.56, ihh * 0.30);
+  ctx.beginPath();
+  ctx.moveTo(0, -dr);
+  ctx.lineTo(dr * 0.86, 0);
+  ctx.lineTo(0, dr);
+  ctx.lineTo(-dr * 0.86, 0);
+  ctx.closePath();
+  ctx.stroke();
+
+  // 聖輪十字軸線與核心寶石點
+  ctx.beginPath();
+  ctx.moveTo(0, -dr * 0.72);
+  ctx.lineTo(0, dr * 0.72);
+  ctx.moveTo(-dr * 0.62, 0);
+  ctx.lineTo(dr * 0.62, 0);
+  ctx.stroke();
+
+  // 下方兩道古代銘文短刻痕
+  ctx.beginPath();
+  ctx.moveTo(-ihw * 0.52, ihh * 0.50);
+  ctx.lineTo(ihw * 0.52, ihh * 0.50);
+  ctx.moveTo(-ihw * 0.34, ihh * 0.68);
+  ctx.lineTo(ihw * 0.34, ihh * 0.68);
+  ctx.stroke();
+  ctx.restore();
+
+  // 6. 切換屬性靠近發光時的十字星芒
   if (glowStrength > 0.12) {
-    const ray = Math.max(pw, ph) * (0.9 + glowStrength * 1.15);
+    const ray = Math.max(pw, ph) * (0.85 + glowStrength * 1.15);
     ctx.save();
     ctx.globalAlpha = Math.min(1, glowStrength * 0.95);
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = Math.max(1.5, pw * 0.14);
+    ctx.lineWidth = Math.max(1.5, pw * 0.12);
     ctx.beginPath();
     ctx.moveTo(-ray, 0); ctx.lineTo(ray, 0);
     ctx.moveTo(0, -ray); ctx.lineTo(0, ray);
@@ -159,10 +253,10 @@ function renderGodArceusPlates(backCtx, frontCtx, mon, sx, sy) {
     const isAnimating = tName === animType && approach > 0.01;
 
     const baseScale = 0.78 + (depth + 1) * 0.18;
-    let pw = 11.5 * unit * baseScale;
-    let ph = 15.5 * unit * baseScale;
-    let rot = tilt + Math.cos(ang) * 0.22;
-    let alpha = (mon.alpha !== undefined ? mon.alpha : 1) * (0.68 + (depth + 1) * 0.16);
+    let pw = 13.5 * unit * baseScale;
+    let ph = 20.5 * unit * baseScale;
+    let rot = tilt + Math.cos(ang) * 0.16;
+    let alpha = (mon.alpha !== undefined ? mon.alpha : 1) * (0.72 + (depth + 1) * 0.14);
 
     if (isAnimating) {
       // 對應屬性石板脫離外環、向神*阿爾宙斯本體靠近並大放神光！
@@ -170,31 +264,31 @@ function renderGodArceusPlates(backCtx, frontCtx, mon, sx, sy) {
       const targetY = cy - 10 * sy + Math.sin(ang) * 8 * sy;
       px = px + (targetX - px) * approach;
       py = py + (targetY - py) * approach;
-      const boost = 1 + approach * 0.78;
-      pw = 13 * unit * boost;
-      ph = 17.5 * unit * boost;
+      const boost = 1 + approach * 0.72;
+      pw = 15 * unit * boost;
+      ph = 23 * unit * boost;
       rot = rot * (1 - approach);
       alpha = 1;
-      spotlightPlate = { px, py, pw, ph, rot, col, approach, pulseFlash };
+      spotlightPlate = { px, py, pw, ph, rot, col, tName, approach, pulseFlash };
       continue;
     }
 
     if (isActive) {
-      pw *= 1.18;
-      ph *= 1.18;
+      pw *= 1.16;
+      ph *= 1.16;
       alpha = 0.98;
     }
 
     if (depth < 0) {
-      drawStonePlate(backCtx, px, py, pw, ph, rot, col, isActive, isActive ? 0.22 : 0, alpha);
+      drawStonePlate(backCtx, px, py, pw, ph, rot, tName, isActive, isActive ? 0.22 : 0, alpha);
     } else {
-      frontQueue.push({ depth, px, py, pw, ph, rot, col, isActive, alpha });
+      frontQueue.push({ depth, px, py, pw, ph, rot, tName, isActive, alpha });
     }
   }
 
   frontQueue.sort((a, b) => a.depth - b.depth);
   for (const pl of frontQueue) {
-    drawStonePlate(frontCtx, pl.px, pl.py, pl.pw, pl.ph, pl.rot, pl.col, pl.isActive, pl.isActive ? 0.28 : 0, pl.alpha);
+    drawStonePlate(frontCtx, pl.px, pl.py, pl.pw, pl.ph, pl.rot, pl.tName, pl.isActive, pl.isActive ? 0.28 : 0, pl.alpha);
   }
 
   // 最後繪製靠近本體發光的石板＋能量共鳴光束與擴散光環（確保在最前方清晰可見）
@@ -228,7 +322,7 @@ function renderGodArceusPlates(backCtx, frontCtx, mon, sx, sy) {
     frontCtx.stroke();
     frontCtx.restore();
 
-    drawStonePlate(frontCtx, sp.px, sp.py, sp.pw, sp.ph, sp.rot, sp.col, true, 0.55 + sp.pulseFlash * 0.65, 1);
+    drawStonePlate(frontCtx, sp.px, sp.py, sp.pw, sp.ph, sp.rot, sp.tName, true, 0.55 + sp.pulseFlash * 0.65, 1);
   }
 }
 
