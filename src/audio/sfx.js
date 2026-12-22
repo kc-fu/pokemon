@@ -370,6 +370,30 @@ export function playSFX(kind, moveType = '一般', phase = '') {
             triggerPoly(audioBus.saw, ['C4', 'G4', 'C5', 'E5'], '2n', 0.38, 0.03, 'saw');
             triggerPoly(audioBus.tri, ['C5', 'E5', 'G5', 'C6'], '2n', 0.46, 0.09, 'tri');
             triggerMetal('C6', '16n', 0.28, 0.04);
+        } else if (kind === 'godStart') {
+            // 神*阿爾宙斯降臨第 1 階段：天界裂隙鐘聲＋深沉創世低鳴
+            triggerSub('D2', '2n', 0.88);
+            triggerSweep(120, 620, 0.72, 0.42);
+            ['D4', 'A4', 'D5', 'F#5', 'A5'].forEach((n, i) => {
+                triggerPoly(audioBus.fm, n, '4n', 0.34, 0.06 + i * 0.11, 'fm');
+            });
+            triggerMetal('D6', '8n', 0.24, 0.10);
+        } else if (kind === 'godResonate') {
+            // 神*阿爾宙斯降臨第 2 階段：18 石板依序點亮匯聚的聖潔琶音
+            triggerSweep(280, 1760, 0.82, 0.46);
+            triggerNoise('white', 2400, 0.55, 0.24, 0.04);
+            ['D4', 'E4', 'F#4', 'A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'C#6', 'D6'].forEach((n, i) => {
+                triggerPoly(i % 2 === 0 ? audioBus.fm : audioBus.tri, n, '16n', 0.34, i * 0.068, i % 2 === 0 ? 'fm' : 'tri');
+            });
+        } else if (kind === 'godDescend') {
+            // 神*阿爾宙斯降臨第 3 階段：創世神光爆發＋大聖堂神聖和弦
+            triggerSub('D1', '2n', 0.98);
+            triggerNoise('white', 3000, 0.44, 0.40);
+            triggerNoise('brown', 340, 0.50, 0.55);
+            triggerPoly(audioBus.saw, ['D4', 'A4', 'D5', 'F#5'], '2n', 0.38, 0.03, 'saw');
+            triggerPoly(audioBus.tri, ['D5', 'F#5', 'A5', 'C#6', 'E6'], '2n', 0.48, 0.09, 'tri');
+            triggerPoly(audioBus.fm, ['A5', 'D6', 'F#6'], '2n', 0.36, 0.15, 'fm');
+            triggerMetal('A6', '8n', 0.30, 0.05);
         } else if (kind === 'mega') {
             triggerSub('C2', '4n', 0.82);
             ['C4','G4','C5','E5','G5','C6'].forEach((n, i) => {

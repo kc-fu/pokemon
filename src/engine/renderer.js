@@ -23,7 +23,7 @@ function getPlateOverlayCanvas(stage, cw, ch, dpr) {
 }
 
 // 參考《寶可夢傳說 阿爾宙斯》18 種屬性石板礦石配色（亮面、主色、陰影、刻紋光）
-const LEGENDS_PLATE_PALETTE = {
+export const LEGENDS_PLATE_PALETTE = {
   '火':     { hi: '#fda4af', mid: '#dc2626', lo: '#7f1d1d', rune: '#fef08a' },
   '水':     { hi: '#93c5fd', mid: '#2563eb', lo: '#1e3a8a', rune: '#e0f2fe' },
   '草':     { hi: '#86efac', mid: '#16a34a', lo: '#14532d', rune: '#fef9c3' },
@@ -57,7 +57,7 @@ function tracePlatePath(ctx, hw, hh, notch) {
   ctx.closePath();
 }
 
-function drawStonePlate(ctx, px, py, pw, ph, rot, typeName, isActive, glowStrength, alpha) {
+export function drawStonePlate(ctx, px, py, pw, ph, rot, typeName, isActive, glowStrength, alpha) {
   const pal = LEGENDS_PLATE_PALETTE[typeName] || LEGENDS_PLATE_PALETTE['一般'];
   const fillColor = TYPE_COLORS[typeName] || pal.mid;
   ctx.save();

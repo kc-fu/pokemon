@@ -33,6 +33,7 @@ import {
   registerSkillCallbacks,
 } from './skills.js';
 import { playMegaEvolutionCutscene, cancelMegaCutscene } from './megaCutscene.js';
+import { playGodDescentCutscene, cancelGodDescentCutscene } from './godDescentCutscene.js';
 
 // UI hooks injected from ui/screens.js & ui/controls.js to keep engine cleanly decoupled
 let uiHooks = {
@@ -134,66 +135,76 @@ function adaptGodArceusForOffense(attacker, defender) {
 
 function summonGodArceus() {
   const prev = getPlayer();
-  if (!prev || !battle.active) return;
+  if (!prev || !battle.active || battle.cinematicLock) return;
 
-  const god = createFighter({ id: 493, formKey: 'base', item: '' }, true);
-  god.isGodArceus = true;
-  god.name = '神*阿爾宙斯';
-  god.displayName = '神*阿爾宙斯';
-  god.ability = '創世多屬性';
-  god.types = ['一般'];
-  god.baseTypes = ['一般'];
-  god.cssFilter = ARCEUS_FILTERS['一般'] || 'none';
-  god.plateOrbitAngle = 0;
-  god.plateAnim = { type: '一般', t: 0, dur: 0.85 };
-  god.godRegenAccum = 0;
-  god.godRegenTick = 0;
-  god.x = prev.x;
-  god.y = prev.y;
-  god.facingX = prev.facingX || 1;
-  god.facingY = prev.facingY || 0;
-  god.invulnTimer = 0.9;
-  god.enterElapsed = 0;
+  uiHooks.clearInputState();
 
-  for (const mv of god.moves) {
-    if (mv.sigFx === 'judgment' || mv.name === '制裁光礫') {
-      mv.type = god.types[0];
-      mv.sigColor = TYPE_COLORS[god.types[0]] || '#facc15';
+  const applyGodSummon = () => {
+    const curPrev = getPlayer() || prev;
+    const god = createFighter({ id: 493, formKey: 'base', item: '' }, true);
+    god.isGodArceus = true;
+    god.name = '神*阿爾宙斯';
+    god.displayName = '神*阿爾宙斯';
+    god.ability = '創世多屬性';
+    god.types = ['一般'];
+    god.baseTypes = ['一般'];
+    god.cssFilter = ARCEUS_FILTERS['一般'] || 'none';
+    god.plateOrbitAngle = 0;
+    god.plateAnim = { type: '一般', t: 0, dur: 0.95 };
+    god.godRegenAccum = 0;
+    god.godRegenTick = 0;
+    god.x = curPrev.x;
+    god.y = curPrev.y;
+    god.facingX = curPrev.facingX || 1;
+    god.facingY = curPrev.facingY || 0;
+    god.invulnTimer = 1.1;
+    god.enterElapsed = 0;
+
+    for (const mv of god.moves) {
+      if (mv.sigFx === 'judgment' || mv.name === '制裁光礫') {
+        mv.type = god.types[0];
+        mv.sigColor = TYPE_COLORS[god.types[0]] || '#facc15';
+      }
     }
-  }
 
-  // 清除舊精靈殘留的前搖與動作序列
-  battle.telegraphs = battle.telegraphs.filter((tg) => tg && tg.owner !== prev);
-  battle.sequences = battle.sequences.filter((s) => s && s.attacker !== prev);
+    // 清除舊精靈殘留的前搖與動作序列
+    battle.telegraphs = battle.telegraphs.filter((tg) => tg && tg.owner !== curPrev);
+    battle.sequences = battle.sequences.filter((s) => s && s.attacker !== curPrev);
 
-  battle.playerTeam[battle.pIdx] = god;
+    battle.playerTeam[battle.pIdx] = god;
+    refreshFighterSprites();
+    uiHooks.renderMoveButtons();
+    uiHooks.updateHUD();
+  };
 
-  // 18 屬性石板全色光輝降臨特效
-  playSFX('mega');
-  triggerArenaShake();
-  spawnRingBurst(god.x, god.y, '#fde047', 135);
-  spawnRingBurst(god.x, god.y, '#ffffff', 95);
-  for (let i = 0; i < TYPE_LIST.length; i++) {
-    const ang = (Math.PI * 2 * i) / TYPE_LIST.length;
-    const col = TYPE_COLORS[TYPE_LIST[i]] || '#fde047';
-    battle.effects.push({
-      kind: 'spark',
-      x: god.x + Math.cos(ang) * 24,
-      y: god.y + Math.sin(ang) * 16,
-      vx: Math.cos(ang) * 185,
-      vy: Math.sin(ang) * 145,
-      color: col,
-      size: 5.5,
-      t: 0,
-      dur: 0.55,
-    });
-  }
-  spawnFloatingText(god.x, god.y - 36, '✦ 神*阿爾宙斯 降臨! ✦', '#fde047', 22);
-  setBattleLog('✦ 十八屬性石板共鳴！神*阿爾宙斯 降臨戰場！');
-
-  refreshFighterSprites();
-  uiHooks.renderMoveButtons();
-  uiHooks.updateHUD();
+  playGodDescentCutscene({
+    onDescent: applyGodSummon,
+    onComplete: () => {
+      const god = getPlayer();
+      if (!god || !battle.active) return;
+      triggerArenaShake();
+      spawnRingBurst(god.x, god.y, '#fde047', 135);
+      spawnRingBurst(god.x, god.y, '#ffffff', 95);
+      for (let i = 0; i < TYPE_LIST.length; i++) {
+        const ang = (Math.PI * 2 * i) / TYPE_LIST.length;
+        const col = TYPE_COLORS[TYPE_LIST[i]] || '#fde047';
+        battle.effects.push({
+          kind: 'spark',
+          x: god.x + Math.cos(ang) * 24,
+          y: god.y + Math.sin(ang) * 16,
+          vx: Math.cos(ang) * 185,
+          vy: Math.sin(ang) * 145,
+          color: col,
+          size: 5.5,
+          t: 0,
+          dur: 0.55,
+        });
+      }
+      spawnFloatingText(god.x, god.y - 36, '✦ 神*阿爾宙斯 降臨! ✦', '#fde047', 22);
+      setBattleLog('✦ 十八屬性石板共鳴！神*阿爾宙斯 降臨戰場！');
+      uiHooks.updateHUD();
+    },
+  });
 }
 
 export function applyDamage(attacker, defender, move, dmgScale = 1) {
@@ -392,7 +403,7 @@ function syncBattleBgm() {
   if (!battle.active) return;
   const p = getPlayer();
   const e = getEnemy();
-  const anyMega = !!(battle.cinematicLock || (p && p.megaActive) || (e && e.megaActive));
+  const anyMega = !!(battle.cinematicLock || (p && (p.megaActive || p.isGodArceus)) || (e && (e.megaActive || e.isGodArceus)));
   setBgmTrack(anyMega ? 'mega' : 'battle');
 }
 
@@ -610,6 +621,7 @@ export function togglePause(forceState) {
 
 export function finishBattle(playerWon) {
   cancelMegaCutscene();
+  cancelGodDescentCutscene();
   battle.active = false;
   battle.paused = false;
   if (battle.rafId) {
@@ -625,6 +637,7 @@ export function finishBattle(playerWon) {
 
 export function stopBattle() {
   cancelMegaCutscene();
+  cancelGodDescentCutscene();
   setBgmDuck(1.0, 0.15);
   battle.active = false;
   battle.paused = false;
