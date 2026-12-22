@@ -1,6 +1,6 @@
 # 專案開發進度記錄（Pokémon 2D Arena）
 
-最後更新：2026-12-21  
+最後更新：2026-12-22  
 GitHub 倉庫：`https://github.com/kc-fu/pokemon`（分支：`main`）  
 預計公開網址：`https://kc-fu.github.io/pokemon/`
 
@@ -38,7 +38,9 @@ GitHub 倉庫：`https://github.com/kc-fu/pokemon`（分支：`main`）
 - [x] 新增 **6 首獨立情景多軌合成 BGM 系統**（`src/audio/bgm.js`）：主標題《榮耀序曲》、選角《圖鑑整備室》、一般戰鬥《競技場交鋒》、Mega 進化時《超越極限・MEGA 決戰》（含過場柔化漸強與 Mega 登場同步切換）、獲勝《冠軍凱旋》（含勝利號角前奏＋歡慶循環）、戰敗《餘暉再起》，支援全域獨立 BGM 開關（`localStorage` 記憶）、暫停柔化降音與分頁切換自動靜音恢復。
 - [x] **全世代 1,025 隻寶可夢諧音異字／諧音梗彩蛋命名**（`src/data/punNames.js`）：全數 1,025 隻寶可夢（含全部 97 種 Mega 型態）皆改為繁體中文諧音異字或趣味諧音梗名稱（如皮卡秋、梗鬼、暴力龍、卡比瘦、快龍蝦、超猛、火焰肌、烈咬路殺、路卡利歐巴、噴火籠包、妙蛙花枝等），0 重複、100% 覆蓋。
 - [x] **全世代 1,025 隻＋全部 97 種 Mega／32 種特殊型態新聞風格「純黑細條」眼部遮罩**（`src/data/eyeBars.js`、`src/utils/eyeMosaic.js`、`src/utils/uiHelpers.js`）：改採全量 1,154 張官方立繪視覺逐一標註的精準眼部座標表（含 44 隻多頭／尾眼寶可夢如三地鼠、呆殼獸大舌貝、蛋蛋、椰蛋樹、雙彈瓦斯、果然翁、三首惡龍、謎擬Ｑ、壘磊石、列陣兵、一家鼠、超級袋獸、超級列陣兵等逐頭覆蓋，0 漏標、0 誤標花朵／肚皮／翅膀），繪製實心純黑 `#000000` 依雙眼傾角貼合的細長條，全站圖鑑、戰場精靈與 Mega 過場皆一致生效。
-- [x] **100% 離線評分與電腦教室一鍵啟動套件**（`開始遊戲.bat`、`start-game.command`、`scripts/serve-local.ps1`、`scripts/serve-local.mjs`、`README.md`）：離線環境啟動即內建全部 1,025 隻寶可夢資料、官方屬性與本機離線立繪優先載入（`./sprites/`），附帶免安裝 Node.js／免系統管理員權限的 Windows 內建 PowerShell 本機與區網伺服器（自動開啟瀏覽器並顯示同教室區網試玩網址），並整合完整啟動與操作文件於 `README.md`。
+- [x] **標題品牌更新為「寶0夢」**：同步更新 `index.html` 主標題、分頁 `<title>` 與 Open Graph 標題／敘述為「寶0夢 2D 全世代大對決」。
+- [x] **隱藏高階神獸型態與專屬全螢幕降臨過場**（`src/engine/godDescentCutscene.js`、`src/engine/battle.js`、`src/engine/renderer.js`、`src/engine/skills.js`、`src/audio/sfx.js`）：實作 18 種《寶可夢傳說 阿爾宙斯》風格 3D 雕刻石板前後雙層環繞、切換屬性時對應石板靠近本體發光、移速 +100%、每秒回復 5% 最大生命值、受擊切換最低傷害屬性、「制裁光礫」命中前切換對敵效果絕佳屬性（招式屬性隨本體同步），以及四階段全螢幕降臨動畫（撕裂藍天露出宇宙星海 → 創世光柱自宇宙降下 → 18 石板匯聚 → 超新星登場）；觸發方式嚴格保密不顯示於任何 UI 或文件。
+- [x] **100% 離線評分與電腦教室一鍵啟動套件**（`開始遊戲.bat`、`start-game.command`、`scripts/serve-local.ps1`、`scripts/serve-local.mjs`、`README.md`）：離線環境啟動即內建全部 1,025 隻寶可夢資料、官方屬性與本機離線立繪優先載入（`./sprites/`），附帶免安裝 Node.js／免系統管理員權限的 Windows 內建 PowerShell 本機與區網伺服器（自動開啟瀏覽器並顯示同教室區網試玩網址），已打包 `寶0夢2D全世代大對決_離線完整版.zip`（含全 1,154 張離線立繪，已列入 `.gitignore`）並整合完整啟動與操作文件於 `README.md`。
 
 ### 6. 已修復問題
 - [x] 修復折線型特招（如核心懲罰者、連鎖閃電）因 `tg.pts` / `tg.points` 欄位不一致導致每幀報錯卡頓。
@@ -47,6 +49,7 @@ GitHub 倉庫：`https://github.com/kc-fu/pokemon`（分支：`main`）
 - [x] 修復部分電腦無法以 `W A S D` 移動與 `I O K L` 施放招式的 Bug：改採實體鍵位 `e.code` 優先解析（含全形／注音字元與 `keyCode` 備援）完整相容中文輸入法（注音／倉頡／拼音等）與非美式語系；進戰場與關閉視窗時自動清除殘留於搜尋框／下拉選單的焦點（修正 macOS Safari / Firefox 吞鍵）；補齊 `preventDefault()` 與 `capture` 監聽避免 Firefox 打字即時搜尋與輸入法組字窗搶焦；同步改善觸控螢幕筆電版型判定與防卡鍵機制。
 - [x] 修復全世代圖鑑 854 隻非精選寶可夢屬性錯誤的 Bug：原 `fetchAllPokedex` 誤用 `TYPE_LIST[id % 18]` 隨機指派假屬性（導致妙蛙種子變水系、小火龍變冰系、傑尼龜變地面系且屬性篩選失準）；新增內建全國圖鑑 `#0001–#1025` 官方標準主／副屬性對照表（`src/data/dexTypes.js`，3.7 KB），並以 PokéAPI 全量驗證 1,025 隻基礎寶可夢、171 隻精選、97 種 Mega 型態與全部特殊型態 **0 誤差**；同步修正卡比獸「重磅衝撞」（改為鋼屬性）與炎武王「高溫重壓」（火屬性）配招屬性。
 - [x] 修復戰鬥迴圈 `[戰鬥迴圈錯誤] Cannot read properties of undefined (reading 't')` 崩潰 Bug：技能前搖（`onFire`）或動作序列（`update`）擊倒目標時，`handleFaint()` 會過濾縮短 `battle.telegraphs`／`battle.sequences`，導致原反向索引迴圈下個索引越界讀到 `undefined.t`；已全面改為快照迭代（`[...arr]`）＋物件參考移除（`indexOf`）＋陣亡／結束即停防護。
+- [x] 修復 `開始遊戲.bat` 於繁體中文 Windows（CP950）解析 UTF-8 中文導致亂碼與參數斷行錯誤：改為純 ASCII＋CRLF 換行並使用 `pushd "%~dp0"` 搭配相對路徑呼叫具 UTF-8 BOM 的 `scripts/serve-local.ps1`，完整相容中文資料夾路徑。
 
 ---
 
