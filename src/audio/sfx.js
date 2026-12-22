@@ -371,13 +371,22 @@ export function playSFX(kind, moveType = '一般', phase = '') {
             triggerPoly(audioBus.tri, ['C5', 'E5', 'G5', 'C6'], '2n', 0.46, 0.09, 'tri');
             triggerMetal('C6', '16n', 0.28, 0.04);
         } else if (kind === 'godStart') {
-            // 神*阿爾宙斯降臨第 1 階段：天界裂隙鐘聲＋深沉創世低鳴
-            triggerSub('D2', '2n', 0.88);
-            triggerSweep(120, 620, 0.72, 0.42);
-            ['D4', 'A4', 'D5', 'F#5', 'A5'].forEach((n, i) => {
-                triggerPoly(audioBus.fm, n, '4n', 0.34, 0.06 + i * 0.11, 'fm');
+            // 神*阿爾宙斯降臨第 1A 階段：天空撕裂空間裂縫音（爆裂雷鳴＋撕裂高頻＋宇宙低鳴）
+            triggerSub('D1', '2n', 0.92);
+            triggerNoise('white', 3400, 0.42, 0.46);
+            triggerNoise('brown', 280, 0.78, 0.58, 0.04);
+            triggerSweep(920, 140, 0.65, 0.45);
+            triggerMetal('F#6', '8n', 0.34, 0.02);
+            triggerMetal('D6', '8n', 0.28, 0.14);
+        } else if (kind === 'godPillar') {
+            // 神*阿爾宙斯降臨第 1B 階段：宇宙顯現・創世光柱轟然貫穿天際
+            triggerSub('D2', '2n', 0.95);
+            triggerSweep(110, 740, 0.95, 0.48);
+            triggerNoise('brown', 460, 0.85, 0.48, 0.02);
+            ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6'].forEach((n, i) => {
+                triggerPoly(audioBus.fm, n, '2n', 0.34, 0.05 + i * 0.11, 'fm');
             });
-            triggerMetal('D6', '8n', 0.24, 0.10);
+            triggerMetal('A5', '4n', 0.24, 0.12);
         } else if (kind === 'godResonate') {
             // 神*阿爾宙斯降臨第 2 階段：18 石板依序點亮匯聚的聖潔琶音
             triggerSweep(280, 1760, 0.82, 0.46);
