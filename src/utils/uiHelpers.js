@@ -1,6 +1,9 @@
 import { TYPE_COLORS } from '../data/types.js';
+import { getCachedMosaicUrl, renderNewsMosaicDataUrl } from './eyeMosaic.js';
 
 let toastTimer = null;
+let spriteReqSeq = 0;
+const inFlightMosaicLoads = new Map();
 
 export function reportError(tag, msg) {
   console.error(`[${tag}]`, msg);
@@ -49,32 +52,92 @@ export function getHomeArtworkUrl(spriteId) {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${idNum}.png`;
 }
 
+function loadCensoredImageUrl(url) {
+  const cached = getCachedMosaicUrl(url);
+  if (cached) return Promise.resolve(cached);
+  if (inFlightMosaicLoads.has(url)) return inFlightMosaicLoads.get(url);
+
+  const promise = new Promise((resolve, reject) => {
+    const loader = new Image();
+    loader.crossOrigin = 'anonymous';
+    loader.onload = () => {
+      try {
+        const baked = renderNewsMosaicDataUrl(loader, url);
+        resolve(baked);
+      } catch (_) {
+        // Fallback cleanly to original URL if browser blocks canvas export
+        resolve(url);
+      }
+    };
+    loader.onerror = () => reject(new Error('Image load failed: ' + url));
+    loader.src = url;
+  }).finally(() => {
+    inFlightMosaicLoads.delete(url);
+  });
+
+  inFlightMosaicLoads.set(url, promise);
+  return promise;
+}
+
+export function preloadCensoredSprite(spriteId) {
+  const idNum = spriteId || 25;
+  loadCensoredImageUrl(getArtworkUrl(idNum)).catch(() => {
+    loadCensoredImageUrl(getHomeArtworkUrl(idNum)).catch(() => {});
+  });
+}
+
 export function applySpriteWithFallback(imgEl, spriteId, name, typeName, cssFilter = 'none', fallbackBaseId = null) {
   if (!imgEl) return;
   const idNum = spriteId || 25;
   const baseFilter = cssFilter && cssFilter !== 'none' ? cssFilter : '';
   imgEl.style.filter = baseFilter;
-  imgEl.dataset.fallbackStep = '0';
-  imgEl.onerror = () => {
-    const step = parseInt(imgEl.dataset.fallbackStep || '0', 10);
-    if (step === 0) {
-      imgEl.dataset.fallbackStep = '1';
-      imgEl.src = getHomeArtworkUrl(idNum);
-    } else if (step === 1) {
-      imgEl.dataset.fallbackStep = '2';
-      imgEl.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${idNum}.png`;
-    } else if (step === 2 && fallbackBaseId && fallbackBaseId !== idNum) {
-      imgEl.dataset.fallbackStep = '3';
-      if (!baseFilter && idNum >= 10000) {
+
+  const candidates = [
+    { url: getArtworkUrl(idNum), isBaseFallback: false },
+    { url: getHomeArtworkUrl(idNum), isBaseFallback: false },
+    { url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${idNum}.png`, isBaseFallback: false },
+  ];
+  if (fallbackBaseId && fallbackBaseId !== idNum) {
+    candidates.push({ url: getArtworkUrl(fallbackBaseId), isBaseFallback: true });
+  }
+
+  // Fast synchronous cache hit (0ms, zero flicker on re-render!)
+  for (const c of candidates) {
+    const hit = getCachedMosaicUrl(c.url);
+    if (hit) {
+      imgEl.dataset.spriteReq = '';
+      if (c.isBaseFallback && !baseFilter && idNum >= 10000) {
         imgEl.style.filter = 'saturate(1.22) contrast(1.06) drop-shadow(0 0 12px rgba(232,121,249,0.75))';
       }
-      imgEl.src = getArtworkUrl(fallbackBaseId);
-    } else {
-      imgEl.onerror = null;
-      imgEl.src = svgFallbackUri(name, typeName);
+      imgEl.src = hit;
+      return;
     }
+  }
+
+  const reqId = String(++spriteReqSeq);
+  imgEl.dataset.spriteReq = reqId;
+
+  const tryStep = (idx) => {
+    if (imgEl.dataset.spriteReq !== reqId) return;
+    if (idx >= candidates.length) {
+      imgEl.src = svgFallbackUri(name, typeName);
+      return;
+    }
+    const { url, isBaseFallback } = candidates[idx];
+    loadCensoredImageUrl(url)
+      .then((finalSrc) => {
+        if (imgEl.dataset.spriteReq !== reqId) return;
+        if (isBaseFallback && !baseFilter && idNum >= 10000) {
+          imgEl.style.filter = 'saturate(1.22) contrast(1.06) drop-shadow(0 0 12px rgba(232,121,249,0.75))';
+        }
+        imgEl.src = finalSrc;
+      })
+      .catch(() => {
+        tryStep(idx + 1);
+      });
   };
-  imgEl.src = getArtworkUrl(idNum);
+
+  tryStep(0);
 }
 
 export function formatMatchTime(sec) {

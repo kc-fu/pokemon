@@ -1,7 +1,7 @@
 import { TYPE_COLORS } from '../data/types.js';
 import { playSFX } from '../audio/sfx.js';
 import { setBgmTrack, setBgmDuck } from '../audio/bgm.js';
-import { getArtworkUrl, applySpriteWithFallback } from '../utils/uiHelpers.js';
+import { preloadCensoredSprite, applySpriteWithFallback } from '../utils/uiHelpers.js';
 import { battle } from './state.js';
 
 /**
@@ -74,9 +74,8 @@ export function playMegaEvolutionCutscene({ mon, megaData, onMorph, onComplete }
   const primaryColor = TYPE_COLORS[megaData.types[0]] || '#e879f9';
   const secondaryColor = TYPE_COLORS[megaData.types[1]] || (isPlayer ? '#38bdf8' : '#fb7185');
 
-  // Preload Mega artwork immediately so Phase 3 reveal is crisp
-  const preload = new Image();
-  preload.src = getArtworkUrl(megaData.spriteId);
+  // Preload & pre-bake Mega eye-mosaic artwork with CORS so Phase 3 reveal is crisp & instant
+  preloadCensoredSprite(megaData.spriteId);
 
   // Setup DOM visuals
   overlay.dataset.side = isPlayer ? 'player' : 'enemy';
